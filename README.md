@@ -70,7 +70,7 @@ p <- ggplot(mtcars, aes(wt, mpg)) +
   geom_point() +
   theme_y()
 
-y_ggsave(p, file = tempfile("ytips-plot"), save = FALSE)
+y_ggsave(p)
 ```
 
 `color_y()` and the internal `no_legend`, `no_axis_x` and `no_axis_y` themes

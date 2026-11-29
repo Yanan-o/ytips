@@ -19,7 +19,7 @@ y_classplot(
 \item{df}{Data frame whose first two columns are the response and grouping
 variable; an optional third column defines colors.}
 
-\item{plot}{Plot type or an existing ggplot object.}
+\item{plot}{Plot type.}
 
 \item{cols}{Optional color values.}
 

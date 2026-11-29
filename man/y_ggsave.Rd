@@ -6,7 +6,6 @@
 \usage{
 y_ggsave(
   p,
-  file = "fig/0",
   nrow = 1,
   width = 4,
   height = 3 * nrow,
@@ -19,18 +18,16 @@ y_ggsave(
   y.lab = TRUE,
   lab.collect = NULL,
   title.p = NULL,
-  save = TRUE,
+  save = NULL,
   tag.levels = NULL,
   dpi = 300,
-  show.legend = c("collect", "last", "no", "all", "keep"),
+  show.legend = c("collect", "last", "none", "all", "keep"),
   legend.position = "right",
   ...
 )
 }
 \arguments{
 \item{p}{A ggplot object, or a list of ggplot objects.}
-
-\item{file}{Output path without the \code{.tiff} extension.}
 
 \item{nrow}{Number of rows.}
 
@@ -50,28 +47,30 @@ y_ggsave(
 
 \item{title.p}{Optional panel titles.}
 
-\item{save}{Logical; save using \code{file} when \code{TRUE}, otherwise print the plot.}
+\item{save}{Output path without \code{.tiff}; \code{NULL} prints the figure.}
 
 \item{tag.levels}{Optional panel labels, such as \code{"a"}.}
 
 \item{dpi}{Output resolution in dots per inch. Defaults to 300.}
 
-\item{show.legend}{One of \code{"collect"}, \code{"last"}, \code{"no"}, \code{"all"}, or "keep"`.}
+\item{show.legend}{One of \code{"collect"}, \code{"last"}, \code{"none"}, \code{"all"}, or
+\code{"keep"}.}
 
 \item{legend.position}{Legend position.}
 
 \item{...}{Additional theme elements passed to \code{\link[ggplot2:theme]{ggplot2::theme()}}.}
 }
 \value{
-The output path invisibly when saving; otherwise the printed plot.
+The figure invisibly when printing; otherwise the output path
+invisibly.
 }
 \description{
-Saves or prints ggplot and patchwork figures.
+Prints a ggplot or patchwork figure, or saves it as a TIFF.
 }
 \examples{
 library(ggplot2)
 p <- ggplot(mtcars, aes(wt, mpg)) + geom_point()
-y_ggsave(p, save = FALSE)
+y_ggsave(p)
 }
 \seealso{
 Other plot-tools:

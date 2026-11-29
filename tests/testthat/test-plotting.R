@@ -9,11 +9,15 @@ test_that("plotting helpers return usable objects", {
   expect_s3_class(
     y_ggsave(
       p,
-      save = FALSE,
       plot.background = ggplot2::element_rect(fill = "white", linewidth = 0)
     ),
     "ggplot"
   )
+
+  path <- tempfile("ytips-plot")
+  expect_invisible(y_ggsave(p, save = path))
+  expect_true(file.exists(paste0(path, ".tiff")))
+
   expect_s3_class(
     y_classplot(mtcars[, c("mpg", "cyl", "am")], plot = "bar"),
     "ggplot"

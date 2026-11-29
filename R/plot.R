@@ -4,7 +4,7 @@
 #'
 #' @param df Data frame whose first two columns are the response and grouping
 #' variable; an optional third column defines colors.
-#' @param plot Plot type or an existing ggplot object.
+#' @param plot Plot type.
 #' @param cols Optional color values.
 #' @param fig.name Optional data frame: input labels in column 1 and display
 #' labels in column 2.

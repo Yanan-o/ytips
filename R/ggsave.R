@@ -49,10 +49,9 @@ no_axis_x_title <- ggplot2::theme(axis.title.x = ggplot2::element_blank())
 
 
 #' @title Save or print a ggplot or patchwork figure
-#' @description Saves or prints ggplot and patchwork figures.
+#' @description Prints a ggplot or patchwork figure, or saves it as a TIFF.
 #'
 #' @param p A ggplot object, or a list of ggplot objects.
-#' @param file Output path without the `.tiff` extension.
 #' @param nrow Number of rows.
 #' @param width Figure width in inches.
 #' @param height Figure height in inches.
@@ -62,24 +61,26 @@ no_axis_x_title <- ggplot2::theme(axis.title.x = ggplot2::element_blank())
 #' @param x.lab,y.lab Whether to retain x/y axis titles.
 #' @param lab.collect Axis-title collection option.
 #' @param title.p Optional panel titles.
-#' @param save Logical; save using `file` when `TRUE`, otherwise print the plot.
+#' @param save Output path without `.tiff`; `NULL` prints the figure.
 #' @param tag.levels Optional panel labels, such as `"a"`.
 #' @param dpi Output resolution in dots per inch. Defaults to 300.
-#' @param show.legend One of `"collect"`, `"last"`, `"no"`, `"all"`, or "keep"`.
+#' @param show.legend One of `"collect"`, `"last"`, `"none"`, `"all"`, or
+#' `"keep"`.
 #' @param legend.position Legend position.
 #' @param ... Additional theme elements passed to [ggplot2::theme()].
-#' @return The output path invisibly when saving; otherwise the printed plot.
+#' @return The figure invisibly when printing; otherwise the output path
+#' invisibly.
 #' @examples
 #' library(ggplot2)
 #' p <- ggplot(mtcars, aes(wt, mpg)) + geom_point()
-#' y_ggsave(p, save = FALSE)
+#' y_ggsave(p)
 #' @family plot-tools
 #' @export
 #'
 
-y_ggsave <- function(p, file = "fig/0", nrow = 1, width = 4, height = 3*nrow, spacer = NULL, ylim = NULL, xlim = NULL,
-                     x.axis = TRUE, y.axis = TRUE, x.lab = TRUE, y.lab = TRUE, lab.collect = NULL, title.p = NULL, save = TRUE,
-                     tag.levels = NULL, dpi = 300, show.legend = c("collect", "last", "no", "all", "keep"), legend.position = "right", ...){
+y_ggsave <- function(p, nrow = 1, width = 4, height = 3*nrow, spacer = NULL, ylim = NULL, xlim = NULL,
+                     x.axis = TRUE, y.axis = TRUE, x.lab = TRUE, y.lab = TRUE, lab.collect = NULL, title.p = NULL, save = NULL,
+                     tag.levels = NULL, dpi = 300, show.legend = c("collect", "last", "none", "all", "keep"), legend.position = "right", ...){
 
   if(inherits(p, "list") == FALSE){if(!is.null(title.p)){p + ggplot2::labs(title = title.p) -> p}} else{
     if(!is.null(spacer)){for(i in rev(spacer)){append(p, patchwork::plot_spacer(), after = i - 1) -> p}}
@@ -95,7 +96,8 @@ y_ggsave <- function(p, file = "fig/0", nrow = 1, width = 4, height = 3*nrow, sp
    p + patchwork::plot_annotation(tag_levels = tag.levels) -> p;
   if(!is.null(xlim)){p & ggplot2::xlim(xlim) -> p}; if(!is.null(ylim)){p & ggplot2::ylim(ylim) -> p};
   if(show.legend[1] == "collect" & length(legend.position) == 1){p + patchwork::plot_layout(guides = "collect") -> p};
-  if(show.legend[1] %in% c("collect", "all")){p & ggplot2::theme(legend.position = legend.position) -> p}; if(show.legend[1] == "no"){p & no_legend -> p}
+  if(show.legend[1] %in% c("collect", "all")){p & ggplot2::theme(legend.position = legend.position) -> p}; if(show.legend[1] == "none"){p & no_legend -> p}
   p & ggplot2::theme(plot.tag = ggplot2::element_text(face = "bold", size = 11), plot.title = ggplot2::element_text(hjust = .5, face = "bold", size = 9), legend.background = ggplot2::element_blank(), ...) -> p
-  if(save){dir.create(dirname(paste0(file, ".tiff")), recursive = TRUE, showWarnings = FALSE); ggplot2::ggsave(paste0(file, ".tiff"), p, width = width, height = height, dpi = dpi, units = "in")} else{print(p)}
+  if(!is.null(save)){dir.create(dirname(paste0(save, ".tiff")), recursive = TRUE, showWarnings = FALSE);
+    ggplot2::ggsave(paste0(save, ".tiff"), p, width = width, height = height, dpi = dpi, units = "in")} else{print(p)}
 }

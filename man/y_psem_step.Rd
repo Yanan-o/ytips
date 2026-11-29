@@ -42,9 +42,10 @@ The pruned piecewiseSEM result, invisibly.
 Removes paths from a piecewiseSEM result.
 }
 \seealso{
-Other psem:
+Other sem-formula:
 \code{\link[=y_psem_boot]{y_psem_boot()}},
 \code{\link[=y_psem_formula]{y_psem_formula()}},
-\code{\link[=y_psem_formula_update]{y_psem_formula_update()}}
+\code{\link[=y_psem_formula_update]{y_psem_formula_update()}},
+\code{\link[=yy_fit_step]{yy_fit_step()}}
 }
-\concept{psem}
+\concept{sem-formula}
