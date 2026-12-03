@@ -17,17 +17,19 @@ y_ps_group(
 \arguments{
 \item{ps}{A phyloseq object.}
 
-\item{group}{Grouping variable, column name, or grouping table.}
+\item{group}{Character name of a taxonomy column; \code{""} creates one group.}
 
-\item{method}{Ordination or grouping method.}
+\item{method}{Abundance metric: \code{"r.abun"}, \code{"abun"}, or \code{"rich"}.}
 
-\item{max.group}{Maximum number of retained groups.}
+\item{max.group}{Integer maximum number of groups retained before remaining
+taxa are pooled as \code{"Others"}.}
 
-\item{rank}{Whether to rank taxa or groups.}
+\item{rank}{Logical; \code{TRUE} orders groups by abundance.}
 
-\item{show.abun}{Whether to include abundance in generated labels.}
+\item{show.abun}{Logical; \code{TRUE} includes abundance in group labels.}
 
-\item{output}{Output mode; see the function description.}
+\item{output}{Output type: \code{"otu"} returns OTU-level groups; another value
+returns the group information table.}
 }
 \value{
 A data frame describing grouped taxa.

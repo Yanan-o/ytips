@@ -7,7 +7,7 @@
 y_alpha_diversity(spe)
 }
 \arguments{
-\item{spe}{A community matrix with samples in rows.}
+\item{spe}{Numeric community matrix; samples are rows and taxa are columns.}
 }
 \value{
 A data frame of alpha-diversity metrics.

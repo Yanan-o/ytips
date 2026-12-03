@@ -27,36 +27,37 @@ y_ggsave(
 )
 }
 \arguments{
-\item{p}{A ggplot object, or a list of ggplot objects.}
+\item{p}{A ggplot object or a list of ggplot objects.}
 
-\item{nrow}{Number of rows.}
+\item{nrow}{Positive integer number of plot rows.}
 
-\item{width}{Figure width in inches.}
+\item{width}{Numeric figure width in inches.}
 
-\item{height}{Figure height in inches.}
+\item{height}{Numeric figure height in inches.}
 
-\item{spacer}{Integer positions at which to insert patchwork spacers.}
+\item{spacer}{Optional integer positions at which to insert blank panels.}
 
-\item{xlim, ylim}{Optional shared axis limits.}
+\item{xlim, ylim}{Optional numeric vectors of length two for shared axis limits.}
 
-\item{x.axis, y.axis}{Whether to retain x/y axis text and ticks.}
+\item{x.axis, y.axis}{Logical; \code{FALSE} removes axis text and ticks.}
 
-\item{x.lab, y.lab}{Whether to retain x/y axis titles.}
+\item{x.lab, y.lab}{Logical; \code{FALSE} removes axis titles.}
 
-\item{lab.collect}{Axis-title collection option.}
+\item{lab.collect}{Patchwork axis-title collection setting.}
 
-\item{title.p}{Optional panel titles.}
+\item{title.p}{Optional character vector of panel titles.}
 
 \item{save}{Output path without \code{.tiff}; \code{NULL} prints the figure.}
 
-\item{tag.levels}{Optional panel labels, such as \code{"a"}.}
+\item{tag.levels}{Optional panel-label scheme accepted by patchwork.}
 
-\item{dpi}{Output resolution in dots per inch. Defaults to 300.}
+\item{dpi}{Positive numeric output resolution; default \code{300}.}
 
 \item{show.legend}{One of \code{"collect"}, \code{"last"}, \code{"none"}, \code{"all"}, or
 \code{"keep"}.}
 
-\item{legend.position}{Legend position.}
+\item{legend.position}{Character or numeric legend position accepted by
+ggplot2.}
 
 \item{...}{Additional theme elements passed to \code{\link[ggplot2:theme]{ggplot2::theme()}}.}
 }

@@ -14,17 +14,18 @@ yy_network_module_plot(
 )
 }
 \arguments{
-\item{otu.g}{Network node table returned by \code{\link[=y_ps_network]{y_ps_network()}}.}
+\item{otu.g}{Network node table returned by \code{\link[=y_ps_network]{y_ps_network()}}, containing
+\code{v.group}, \code{module}, \code{r.abun}, \code{num.otu}, and \code{degree}.}
 
-\item{group}{Grouping variable, column name, or grouping table.}
+\item{group}{Character column name in \code{otu.g} used for composition groups.}
 
-\item{output}{Output mode; see the function description.}
+\item{output}{Module metric: \code{"r.abun"}, \code{"num.otu"}, or \code{"num.otu*degree"}.}
 
-\item{v.cols}{Node-group colors.}
+\item{v.cols}{Optional vector of group colors.}
 
-\item{module.n}{Maximum number of modules to display.}
+\item{module.n}{Integer maximum number of modules to display.}
 
-\item{module.id}{Optional module identifiers.}
+\item{module.id}{Optional numeric vector of module IDs to display.}
 }
 \value{
 A ggplot object.

@@ -31,45 +31,51 @@ y_ps_network(
 \arguments{
 \item{ps}{A phyloseq object.}
 
-\item{r.threshold}{Absolute correlation threshold.}
+\item{r.threshold}{Numeric minimum absolute correlation for edges.}
 
-\item{p.threshold}{Correlation p-value threshold.}
+\item{p.threshold}{Numeric maximum correlation p-value for edges.}
 
-\item{r.method}{Correlation method.}
+\item{r.method}{Correlation method: \code{"pearson"}, \code{"spearman"}, or
+\code{"kendall"}.}
 
-\item{p.adjust}{P-value adjustment method.}
+\item{p.adjust}{P-value adjustment method such as \code{"fdr"} or \code{"none"}.}
 
-\item{taxa.shuffle}{Whether to generate p-values by taxon shuffling.}
+\item{taxa.shuffle}{Logical; \code{TRUE} computes p-values by taxon shuffling.}
 
-\item{spiec.easi}{Whether to use SpiecEasi instead of pairwise correlations.}
+\item{spiec.easi}{Logical; \code{TRUE} uses SpiecEasi instead of pairwise
+correlations.}
 
-\item{c.group}{Optional cross-kingdom or higher-level grouping table.}
+\item{c.group}{Optional taxonomy column name or table with node names in
+column 1 and higher-level groups in column 2.}
 
-\item{v.group}{Optional node-grouping table.}
+\item{v.group}{Optional taxonomy column name or table with node names in
+column 1 and displayed groups in column 2.}
 
-\item{v.method}{Abundance metric used for node groups.}
+\item{v.method}{Abundance metric for node groups: \code{"r.abun"}, \code{"abun"}, or
+\code{"rich"}.}
 
-\item{v.max.group}{Maximum number of node groups.}
+\item{v.max.group}{Integer maximum number of node groups.}
 
-\item{v.rank}{Whether to rank node groups.}
+\item{v.rank}{Logical; \code{TRUE} ranks node groups by abundance.}
 
-\item{show.abun}{Whether to include abundance in generated labels.}
+\item{show.abun}{Logical; \code{TRUE} includes abundance in group labels.}
 
-\item{v.size}{Optional node sizes.}
+\item{v.size}{Optional numeric node sizes or a named size table.}
 
-\item{v.cols}{Node-group colors.}
+\item{v.cols}{Optional vector of node-group colors.}
 
-\item{m.cols}{Module colors.}
+\item{m.cols}{Optional vector of module colors.}
 
-\item{show.module}{Minimum module size to display.}
+\item{show.module}{Integer minimum module size to display.}
 
-\item{m.gamma}{Leiden resolution parameter.}
+\item{m.gamma}{Numeric Leiden clustering resolution.}
 
-\item{isolate.node}{Whether to retain isolated nodes.}
+\item{isolate.node}{Logical; \code{TRUE} retains isolated nodes.}
 
-\item{layout}{igraph layout expression.}
+\item{layout}{Character igraph layout expression, such as
+\code{"igraph::layout_nicely()"}.}
 
-\item{layout.size}{Layout scaling values.}
+\item{layout.size}{Numeric vector of layout scaling values, recycled as needed.}
 }
 \value{
 A list containing the network, node and edge data, properties, and

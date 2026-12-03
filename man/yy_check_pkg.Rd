@@ -7,11 +7,12 @@
 yy_check_pkg(pkg, install.hint = NULL, ask = NULL)
 }
 \arguments{
-\item{pkg}{Package name or character vector of package names.}
+\item{pkg}{Character package name or vector of package names.}
 
-\item{install.hint}{Optional installation command.}
+\item{install.hint}{Optional character installation command.}
 
-\item{ask}{Whether to ask before installing.}
+\item{ask}{Logical; whether to ask before installing; \code{NULL} uses interactive
+detection.}
 }
 \value{
 Invisibly returns \code{TRUE} when all packages are available.

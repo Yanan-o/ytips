@@ -2,8 +2,9 @@
 #' @description Searches detected OneDrive folders, not the full computer, for
 #' matching paths.
 #'
-#' @param x File or folder name, or a path suffix using `/`.
-#' @param contents Whether matching folders return their first-level contents.
+#' @param x Single character file/folder name or path suffix using `/`.
+#' @param contents Logical; `TRUE` returns first-level contents for matching
+#' folders.
 #' @return All matching paths, or folder contents when `contents = TRUE`.
 #'
 #' @examples

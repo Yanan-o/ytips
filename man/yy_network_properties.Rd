@@ -9,9 +9,9 @@ yy_network_properties(igraph, m.gamma = 0, n.hub = FALSE)
 \arguments{
 \item{igraph}{An igraph network object.}
 
-\item{m.gamma}{Leiden resolution parameter.}
+\item{m.gamma}{Numeric Leiden clustering resolution.}
 
-\item{n.hub}{Whether to return hub information.}
+\item{n.hub}{Logical; \code{TRUE} returns additional hub information.}
 }
 \value{
 A data frame of global network properties.

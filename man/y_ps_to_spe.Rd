@@ -7,13 +7,16 @@
 y_ps_to_spe(ps, i.trt = 1, i.env = NULL, output = "spe")
 }
 \arguments{
-\item{ps}{A phyloseq object.}
+\item{ps}{A phyloseq object with sample data.}
 
-\item{i.trt}{Column index or name defining treatment groups.}
+\item{i.trt}{Integer column index or character column name in sample data
+defining treatment groups.}
 
-\item{i.env}{Optional environmental-variable columns.}
+\item{i.env}{Optional integer/character indices or names of environmental
+columns; \code{NULL} omits environmental data.}
 
-\item{output}{Output mode; see the function description.}
+\item{output}{\code{"spe"} returns only the sample-by-taxon matrix; any other value
+returns a list containing \code{spe}, \code{trt}, and \code{env}.}
 }
 \value{
 A community matrix or a list of converted data.

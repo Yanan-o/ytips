@@ -14,15 +14,17 @@ y_cca_plot(
 )
 }
 \arguments{
-\item{spe}{A community matrix with samples in rows.}
+\item{spe}{Numeric community matrix with raw counts; samples are rows and taxa
+are columns.}
 
-\item{trt}{Treatment grouping vector.}
+\item{trt}{Grouping vector with one value per \code{spe} row.}
 
-\item{env}{Environmental variables.}
+\item{env}{Environmental data frame with one row per \code{spe} sample.}
 
-\item{env.condition}{Optional conditioning variables for partial ordination.}
+\item{env.condition}{Optional environmental data frame used as conditioning
+variables in partial ordination.}
 
-\item{show.arrow}{Whether or how environmental arrows are displayed.}
+\item{show.arrow}{Arrow type: \code{"biplot"} or \code{"envfit"}.}
 
 \item{...}{Additional arguments passed to \code{\link[=yy_ord_plot]{yy_ord_plot()}}, including
 \code{cols}, \code{shape}, \code{n.mark}, \code{show.point}, or \code{show.density}.}

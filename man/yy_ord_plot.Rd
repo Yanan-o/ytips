@@ -22,35 +22,38 @@ yy_ord_plot(
 )
 }
 \arguments{
-\item{point.df}{Point coordinates with columns for the two axes and
-treatment.}
+\item{point.df}{Data frame with exactly three columns in this order:
+coordinate axis 1, coordinate axis 2, and treatment.}
 
-\item{arrow.df}{Arrow coordinates and colors.}
+\item{arrow.df}{Optional data frame with columns \code{index}, \code{xend}, \code{yend}, and
+\code{color}.}
 
-\item{eig}{Optional ordination eigenvalues.}
+\item{eig}{Optional numeric vector of ordination eigenvalues.}
 
-\item{rr.txt}{Optional formatted fit text.}
+\item{rr.txt}{Optional character text added as a formatted fit label.}
 
-\item{n.mark}{Hull or ellipse marker configuration.}
+\item{n.mark}{Integer; \code{0} draws hulls and a positive value sets the ellipse
+marker resolution.}
 
-\item{fig.name}{Optional data frame: input labels in column 1 and display
-labels in column 2.}
+\item{fig.name}{Optional two-column data frame mapping input labels to display
+labels.}
 
-\item{arrow.length}{Multiplier for environmental-arrow length.}
+\item{arrow.length}{Numeric multiplier for environmental-arrow length.}
 
-\item{xylim}{Symmetric ordination-axis limits.}
+\item{xylim}{Numeric symmetric limit for both ordination axes.}
 
-\item{show.point}{Whether to draw sample points instead of group summaries.}
+\item{show.point}{Logical; \code{TRUE} draws samples and \code{FALSE} draws group means
+with standard-error bars.}
 
-\item{cols}{Optional color values.}
+\item{cols}{Optional vector of treatment colors.}
 
-\item{shape}{Point shapes.}
+\item{shape}{Optional vector of ggplot2 point shapes.}
 
-\item{lab.xy}{Ordination-axis prefix.}
+\item{lab.xy}{Character prefix for both ordination-axis labels.}
 
-\item{legend.title}{Legend title.}
+\item{legend.title}{Character legend title.}
 
-\item{show.density}{Whether to add marginal density plots.}
+\item{show.density}{Logical; \code{TRUE} adds marginal density plots.}
 }
 \value{
 A ggplot object.

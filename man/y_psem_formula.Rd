@@ -18,17 +18,19 @@ y_psem_formula(
 \item{fit}{A fitted \code{lmer} model, or a list whose first element is a fitted
 \code{lmer} model.}
 
-\item{sem.f}{Formula-building mode, such as a step or full model.}
+\item{sem.f}{Character mode such as \code{"step_aicc"}, \code{"step_.1"},
+\code{"step_.05"}, or \code{"full"}.}
 
-\item{sem.data}{Data used to fit the SEM.}
+\item{sem.data}{Optional data frame used to fit the SEM; \code{NULL} uses model
+data.}
 
-\item{x.level1}{Predictors in the first path level.}
+\item{x.level1}{Character vector of predictors in path level 1.}
 
-\item{x.level2}{Predictors in the second path level.}
+\item{x.level2}{Optional character vector of predictors in path level 2.}
 
-\item{x.level3}{Predictors in the third path level.}
+\item{x.level3}{Optional character vector of predictors in path level 3.}
 
-\item{corr}{Whether to include within-level correlations.}
+\item{corr}{Logical; \code{TRUE} adds correlations among predictors in each level.}
 }
 \value{
 A list containing a formula string and model data.

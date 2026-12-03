@@ -9,9 +9,9 @@ y_psem_formula_update(sem.formula, sem.data, id = NULL, str = NULL)
 \arguments{
 \item{sem.formula}{A formula or a list returned by \code{\link[=y_psem_formula]{y_psem_formula()}}.}
 
-\item{sem.data}{Data used to fit the SEM.}
+\item{sem.data}{Data frame used to fit the SEM.}
 
-\item{id}{Identifiers of the paths to remove.}
+\item{id}{Optional integer vector of path IDs to update or remove.}
 
 \item{str}{Formula update text, such as \code{"+ x1 - x2"}.}
 }

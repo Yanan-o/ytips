@@ -18,19 +18,21 @@ y_ps_igraph(
 \arguments{
 \item{ps}{A phyloseq object.}
 
-\item{r.threshold}{Absolute correlation threshold.}
+\item{r.threshold}{Numeric minimum absolute correlation for edges.}
 
-\item{p.threshold}{Correlation p-value threshold.}
+\item{p.threshold}{Numeric maximum correlation p-value for edges.}
 
-\item{r.method}{Correlation method.}
+\item{r.method}{Correlation method: \code{"pearson"}, \code{"spearman"}, or
+\code{"kendall"}.}
 
-\item{p.adjust}{P-value adjustment method.}
+\item{p.adjust}{P-value adjustment method such as \code{"fdr"} or \code{"none"}.}
 
-\item{taxa.shuffle}{Whether to generate p-values by taxon shuffling.}
+\item{taxa.shuffle}{Logical; \code{TRUE} computes p-values by taxon shuffling.}
 
-\item{spiec.easi}{Whether to use SpiecEasi instead of pairwise correlations.}
+\item{spiec.easi}{Logical; \code{TRUE} uses SpiecEasi instead of pairwise
+correlations.}
 
-\item{isolate.node}{Whether to retain isolated nodes.}
+\item{isolate.node}{Logical; \code{TRUE} retains isolated nodes.}
 }
 \value{
 An igraph object.

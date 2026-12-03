@@ -26,11 +26,13 @@
 #' @title Build a phyloseq object from tabular data
 #' @description Converts abundance, sample and taxonomy tables to phyloseq.
 #'
-#' @param otu.df Abundance table whose first column contains taxon identifiers.
-#' @param sample.df Sample-data table whose first column contains sample
-#' identifiers.
-#' @param taxa.df Optional taxonomy table.
-#' @param rarefy Whether to rarefy samples to an even depth.
+#' @param otu.df Data frame; column 1 contains taxon IDs and remaining columns
+#' contain sample abundances.
+#' @param sample.df Data frame; column 1 contains sample IDs and remaining
+#' columns contain sample metadata.
+#' @param taxa.df Optional taxonomy data frame whose first column matches
+#' `otu.df` taxon IDs.
+#' @param rarefy Logical; `TRUE` rarefies samples to an equal depth.
 #' @return A phyloseq object.
 #'
 #' @examples
@@ -53,7 +55,9 @@ y_ps <- function(otu.df, sample.df, taxa.df = NULL, rarefy = FALSE){
   df_list[[1]] %>% row.names() -> sample.ID;  df_list[[2]] %>% select(all_of(sample.ID)) -> otu;
   df_list[[2]] %>% select(!all_of(sample.ID)) %>% mutate(Species = row.names(.), .before = 1) -> taxa
 
-  phyloseq::phyloseq(phyloseq::sample_data(df_list[[1]]), phyloseq::otu_table(as.matrix(otu), taxa_are_rows = TRUE), phyloseq::tax_table(as.matrix(taxa))) -> ps
+  phyloseq::phyloseq(phyloseq::sample_data(df_list[[1]]),
+                     phyloseq::otu_table(as.matrix(otu), taxa_are_rows = TRUE),
+                     phyloseq::tax_table(as.matrix(taxa))) -> ps
 
   if(rarefy){phyloseq::rarefy_even_depth(ps) -> ps} # 稀释到相同测序深度
   return(ps)
@@ -66,10 +70,12 @@ y_ps <- function(otu.df, sample.df, taxa.df = NULL, rarefy = FALSE){
 #' prevalence filters.
 #'
 #' @param ps A phyloseq object.
-#' @param filter.n Keep the top N OTUs by total abundance when nonzero.
-#' @param filter.r.abun Minimum mean relative abundance.
-#' @param filter.sample Minimum sample prevalence and minimum count.
-#' @param prune Whether to remove zero-variance taxa.
+#' @param filter.n Integer; keep the top `filter.n` OTUs by total abundance;
+#' `0` disables this filter.
+#' @param filter.r.abun Numeric minimum mean relative abundance.
+#' @param filter.sample Numeric vector of length two: minimum sample prevalence
+#' and minimum count.
+#' @param prune Logical; `TRUE` removes zero-variance taxa.
 #' @return A filtered phyloseq object.
 #'
 #' @family ps-data
@@ -118,12 +124,14 @@ y_ps_filter <- function(ps, filter.n = 0, filter.r.abun = 0, filter.sample = c(0
 #' @description Groups taxa and optionally collapses small groups into Others.
 #'
 #' @param ps A phyloseq object.
-#' @param group Grouping variable, column name, or grouping table.
-#' @param method Ordination or grouping method.
-#' @param max.group Maximum number of retained groups.
-#' @param rank Whether to rank taxa or groups.
-#' @param show.abun Whether to include abundance in generated labels.
-#' @param output Output mode; see the function description.
+#' @param group Character name of a taxonomy column; `""` creates one group.
+#' @param method Abundance metric: `"r.abun"`, `"abun"`, or `"rich"`.
+#' @param max.group Integer maximum number of groups retained before remaining
+#' taxa are pooled as `"Others"`.
+#' @param rank Logical; `TRUE` orders groups by abundance.
+#' @param show.abun Logical; `TRUE` includes abundance in group labels.
+#' @param output Output type: `"otu"` returns OTU-level groups; another value
+#' returns the group information table.
 #' @return A data frame describing grouped taxa.
 #'
 #' @family ps-data
@@ -171,16 +179,19 @@ y_ps_group <- function(ps, group = "", method = 'r.abun', max.group = 8, rank = 
 #' labels.
 #'
 #' @param ps A phyloseq object.
-#' @param trt Treatment grouping vector.
-#' @param group Grouping variable, column name, or grouping table.
-#' @param method Ordination or grouping method.
-#' @param cols Optional color values.
-#' @param max.group Maximum number of retained groups.
-#' @param rank.by Reference treatment used to rank groups.
-#' @param rank Whether to rank taxa or groups.
-#' @param pairwise Whether to perform all pairwise comparisons.
-#' @param p.adjust P-value adjustment method.
-#' @param fit.m Model expression used to test group differences.
+#' @param trt Character name of the treatment column in sample data; `""` uses
+#' the first sample-data column.
+#' @param group Character name of a taxonomy column used to group taxa.
+#' @param method Abundance metric: `"abun"`, `"r.abun"`, or `"rich"`.
+#' @param cols Optional vector of group colors.
+#' @param max.group Integer maximum number of retained groups.
+#' @param rank.by Character treatment name used to rank groups.
+#' @param rank Logical; `TRUE` orders groups by abundance.
+#' @param pairwise Logical; `TRUE` performs all pairwise comparisons.
+#' @param p.adjust P-value adjustment method passed to emmeans; `"default"`
+#' selects `"tukey"` for pairwise comparisons and `"dunnett"` otherwise.
+#' @param fit.m Character model expression using `y` and `x`, for example
+#' `"lmer(y ~ x + (1|block), data = .x)"`.
 #' @return A ggplot object.
 #'
 #' @family ps-data
@@ -225,7 +236,7 @@ y_ps_bar <- function(ps, trt = "", group = "", method = c('abun', 'r.abun', 'ric
     dplyr::filter(y != 0) %>% mutate(group = factor(group, levels = c(g.name, "Others")), x = factor(x, levels = unique(trt.df$x))) -> df.p
 
   ggplot(df.p, aes(x = x, y = y, fill = group)) + geom_bar(stat = "identity", width = .8) +
-    geom_text(aes(label = p.sig), position = position_stack(vjust = ifelse(length(unique(df.p$group)) == 1, 1.1, .3)), stat = "identity", size = 3.3) +
+    geom_text(aes(label = p.sig), position = position_stack(vjust = ifelse(length(unique(df.p$group)) == 1, 1.1, .2)), stat = "identity", size = 3.3) +
     scale_fill_manual(values = cols) + theme_bw() + theme(panel.grid = element_blank(), axis.text.x = element_text(angle = 45, hjust = 1), axis.text = element_text(colour = 1)) +
     theme(legend.key.size = unit(.16, 'in') , plot.title = element_text(hjust = .5, face = "bold", size = 9)) + labs(fill = group, x = '', y = label.y) %>%
     return()
@@ -237,26 +248,32 @@ y_ps_bar <- function(ps, trt = "", group = "", method = c('abun', 'r.abun', 'ric
 #' @description Builds a network and returns graph, module and Zi-Pi results.
 #'
 #' @param ps A phyloseq object.
-#' @param r.threshold Absolute correlation threshold.
-#' @param p.threshold Correlation p-value threshold.
-#' @param r.method Correlation method.
-#' @param p.adjust P-value adjustment method.
-#' @param taxa.shuffle Whether to generate p-values by taxon shuffling.
-#' @param spiec.easi Whether to use SpiecEasi instead of pairwise correlations.
-#' @param c.group Optional cross-kingdom or higher-level grouping table.
-#' @param v.group Optional node-grouping table.
-#' @param v.method Abundance metric used for node groups.
-#' @param v.max.group Maximum number of node groups.
-#' @param v.rank Whether to rank node groups.
-#' @param show.abun Whether to include abundance in generated labels.
-#' @param v.size Optional node sizes.
-#' @param v.cols Node-group colors.
-#' @param m.cols Module colors.
-#' @param show.module Minimum module size to display.
-#' @param m.gamma Leiden resolution parameter.
-#' @param isolate.node Whether to retain isolated nodes.
-#' @param layout igraph layout expression.
-#' @param layout.size Layout scaling values.
+#' @param r.threshold Numeric minimum absolute correlation for edges.
+#' @param p.threshold Numeric maximum correlation p-value for edges.
+#' @param r.method Correlation method: `"pearson"`, `"spearman"`, or
+#' `"kendall"`.
+#' @param p.adjust P-value adjustment method such as `"fdr"` or `"none"`.
+#' @param taxa.shuffle Logical; `TRUE` computes p-values by taxon shuffling.
+#' @param spiec.easi Logical; `TRUE` uses SpiecEasi instead of pairwise
+#' correlations.
+#' @param c.group Optional taxonomy column name or table with node names in
+#' column 1 and higher-level groups in column 2.
+#' @param v.group Optional taxonomy column name or table with node names in
+#' column 1 and displayed groups in column 2.
+#' @param v.method Abundance metric for node groups: `"r.abun"`, `"abun"`, or
+#' `"rich"`.
+#' @param v.max.group Integer maximum number of node groups.
+#' @param v.rank Logical; `TRUE` ranks node groups by abundance.
+#' @param show.abun Logical; `TRUE` includes abundance in group labels.
+#' @param v.size Optional numeric node sizes or a named size table.
+#' @param v.cols Optional vector of node-group colors.
+#' @param m.cols Optional vector of module colors.
+#' @param show.module Integer minimum module size to display.
+#' @param m.gamma Numeric Leiden clustering resolution.
+#' @param isolate.node Logical; `TRUE` retains isolated nodes.
+#' @param layout Character igraph layout expression, such as
+#' `"igraph::layout_nicely()"`.
+#' @param layout.size Numeric vector of layout scaling values, recycled as needed.
 #' @return A list containing the network, node and edge data, properties, and
 #' Zi-Pi results.
 #'
@@ -321,13 +338,15 @@ y_ps_network <- function(ps, r.threshold = 0.7, p.threshold = 0.05, r.method = "
 #' @description Builds a correlation or SpiecEasi network as an igraph object.
 #'
 #' @param ps A phyloseq object.
-#' @param r.threshold Absolute correlation threshold.
-#' @param p.threshold Correlation p-value threshold.
-#' @param r.method Correlation method.
-#' @param p.adjust P-value adjustment method.
-#' @param taxa.shuffle Whether to generate p-values by taxon shuffling.
-#' @param spiec.easi Whether to use SpiecEasi instead of pairwise correlations.
-#' @param isolate.node Whether to retain isolated nodes.
+#' @param r.threshold Numeric minimum absolute correlation for edges.
+#' @param p.threshold Numeric maximum correlation p-value for edges.
+#' @param r.method Correlation method: `"pearson"`, `"spearman"`, or
+#' `"kendall"`.
+#' @param p.adjust P-value adjustment method such as `"fdr"` or `"none"`.
+#' @param taxa.shuffle Logical; `TRUE` computes p-values by taxon shuffling.
+#' @param spiec.easi Logical; `TRUE` uses SpiecEasi instead of pairwise
+#' correlations.
+#' @param isolate.node Logical; `TRUE` retains isolated nodes.
 #' @return An igraph object.
 #'
 #' @family network
@@ -393,15 +412,17 @@ y_ps_igraph <- function(ps, r.threshold = 0.7, p.threshold = 0.05, r.method = 's
 #' @description Draws an annotated co-occurrence network.
 #'
 #' @param igraph An igraph network object.
-#' @param c.group Optional cross-kingdom or higher-level grouping table.
-#' @param v.group Optional node-grouping table.
-#' @param v.size Optional node sizes.
-#' @param v.cols Node-group colors.
-#' @param m.cols Module colors.
-#' @param show.module Minimum module size to display.
-#' @param m.gamma Leiden resolution parameter.
-#' @param layout igraph layout expression.
-#' @param layout.size Layout scaling values.
+#' @param c.group Optional table with node names in column 1 and higher-level
+#' layout groups in column 2.
+#' @param v.group Optional table with node names in column 1 and displayed groups
+#' in column 2.
+#' @param v.size Optional numeric node sizes or a named size table.
+#' @param v.cols Optional vector of node-group colors.
+#' @param m.cols Optional vector of module colors.
+#' @param show.module Integer minimum module size to display.
+#' @param m.gamma Numeric Leiden clustering resolution.
+#' @param layout Character igraph layout expression.
+#' @param layout.size Numeric vector of layout scaling values, recycled as needed.
 #' @return A list containing node and edge tables, invisibly.
 #'
 #' @keywords internal
@@ -537,7 +558,7 @@ yy_network_plot <- function(igraph, c.group = NULL, v.group = NULL, v.size = NUL
 #' @description Runs Leiden community detection.
 #'
 #' @param igraph An igraph network object.
-#' @param m.gamma Leiden resolution parameter.
+#' @param m.gamma Numeric Leiden clustering resolution.
 #' @return An igraph community-detection result.
 #'
 #' @keywords internal
@@ -556,9 +577,9 @@ yy_network_modularity <- function(igraph, m.gamma = 0){
 #' @description Calculates within- and among-module connectivity.
 #'
 #' @param igraph An igraph network object.
-#' @param cols.df Optional node color table.
-#' @param pchs.df Optional node shape table.
-#' @param m.gamma Leiden resolution parameter.
+#' @param cols.df Optional table with `name` and `color` columns.
+#' @param pchs.df Optional table with `name` and `c.group` columns.
+#' @param m.gamma Numeric Leiden clustering resolution.
 #' @return A list containing a Zi-Pi plot and role table.
 #'
 #' @keywords internal
@@ -610,8 +631,8 @@ yy_network_zipi <- function(igraph, cols.df = NULL, pchs.df = NULL, m.gamma = 0)
 #' @description Returns common global network properties.
 #'
 #' @param igraph An igraph network object.
-#' @param m.gamma Leiden resolution parameter.
-#' @param n.hub Whether to return hub information.
+#' @param m.gamma Numeric Leiden clustering resolution.
+#' @param n.hub Logical; `TRUE` returns additional hub information.
 #' @return A data frame of global network properties.
 #'
 #' @keywords internal
@@ -667,12 +688,13 @@ yy_network_properties <- function(igraph, m.gamma = 0, n.hub = FALSE){
 #' @title Plot module composition
 #' @description Plots module composition with radial stacked bars.
 #'
-#' @param otu.g Network node table returned by [y_ps_network()].
-#' @param group Grouping variable, column name, or grouping table.
-#' @param output Output mode; see the function description.
-#' @param v.cols Node-group colors.
-#' @param module.n Maximum number of modules to display.
-#' @param module.id Optional module identifiers.
+#' @param otu.g Network node table returned by [y_ps_network()], containing
+#' `v.group`, `module`, `r.abun`, `num.otu`, and `degree`.
+#' @param group Character column name in `otu.g` used for composition groups.
+#' @param output Module metric: `"r.abun"`, `"num.otu"`, or `"num.otu*degree"`.
+#' @param v.cols Optional vector of group colors.
+#' @param module.n Integer maximum number of modules to display.
+#' @param module.id Optional numeric vector of module IDs to display.
 #' @return A ggplot object.
 #'
 #' @keywords internal

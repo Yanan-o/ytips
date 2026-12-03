@@ -51,12 +51,14 @@ yy_fit_step <- function(fit, step = "aicc", output = "all"){
 #'
 #' @param fit A fitted `lmer` model, or a list whose first element is a fitted
 #' `lmer` model.
-#' @param sem.f Formula-building mode, such as a step or full model.
-#' @param sem.data Data used to fit the SEM.
-#' @param x.level1 Predictors in the first path level.
-#' @param x.level2 Predictors in the second path level.
-#' @param x.level3 Predictors in the third path level.
-#' @param corr Whether to include within-level correlations.
+#' @param sem.f Character mode such as `"step_aicc"`, `"step_.1"`,
+#' `"step_.05"`, or `"full"`.
+#' @param sem.data Optional data frame used to fit the SEM; `NULL` uses model
+#' data.
+#' @param x.level1 Character vector of predictors in path level 1.
+#' @param x.level2 Optional character vector of predictors in path level 2.
+#' @param x.level3 Optional character vector of predictors in path level 3.
+#' @param corr Logical; `TRUE` adds correlations among predictors in each level.
 #' @return A list containing a formula string and model data.
 #'
 #' @examples
@@ -143,8 +145,8 @@ y_psem_formula <- function(fit, sem.f = '', sem.data = NULL, x.level1 = NULL, x.
 #' @description Updates selected paths in an existing piecewiseSEM formula.
 #'
 #' @param sem.formula A formula or a list returned by [y_psem_formula()].
-#' @param sem.data Data used to fit the SEM.
-#' @param id Identifiers of the paths to remove.
+#' @param sem.data Data frame used to fit the SEM.
+#' @param id Optional integer vector of path IDs to update or remove.
 #' @param str Formula update text, such as `"+ x1 - x2"`.
 #' @return A list containing an updated formula and model data.
 #'
@@ -189,14 +191,15 @@ y_psem_formula_update <- function(sem.formula, sem.data, id = NULL, str = NULL){
 #' @description Removes paths from a piecewiseSEM result.
 #'
 #' @param psem.res A result returned by [y_psem_boot()].
-#' @param id Identifiers of the paths to remove.
-#' @param vars Variable names whose paths should be removed.
-#' @param step.n Maximum number of highest-p-value paths to remove.
-#' @param step.p Prune paths until all p-values are below this threshold.
-#' @param corr.p Prune correlations above this p-value threshold.
-#' @param nrep Number of bootstrap replicates; zero disables bootstrapping.
-#' @param show.p Significance threshold used for display.
-#' @param show.est Effect size to plot: standardized or unstandardized.
+#' @param id Optional integer vector of path IDs to remove.
+#' @param vars Optional character vector of variables whose paths are removed.
+#' @param step.n Optional integer maximum number of high-p-value paths to remove.
+#' @param step.p Optional numeric p-value threshold; paths are removed until all
+#' p-values are below it.
+#' @param corr.p Optional numeric p-value threshold for pruning correlations.
+#' @param nrep Integer number of bootstrap replicates; `0` disables bootstrapping.
+#' @param show.p Numeric p-value threshold between 0 and 1.
+#' @param show.est Effect size type: `"std"` or `"ustd"`.
 #' @return The pruned piecewiseSEM result, invisibly.
 #'
 #' @family sem-formula
@@ -269,11 +272,12 @@ y_psem_step <- function(psem.res, id = NULL, vars = NULL, step.n = NULL, step.p 
 #' intervals; `nrep = 0` skips bootstrapping.
 #'
 #' @param sem.formula A formula or a list returned by [y_psem_formula()].
-#' @param sem.data Data used to fit the SEM.
-#' @param nrep Number of bootstrap replicates; zero disables bootstrapping.
-#' @param show.p Significance threshold used for display.
-#' @param show.est Effect size to plot: standardized or unstandardized.
-#' @param output Output mode; see the function description.
+#' @param sem.data Data frame used to fit the SEM.
+#' @param nrep Integer number of bootstrap replicates; `0` disables bootstrapping.
+#' @param show.p Numeric p-value threshold between 0 and 1.
+#' @param show.est Effect size type: `"std"` or `"ustd"`.
+#' @param output `"sem.fit"` returns the fitted SEM; another value returns a list
+#' containing the formula, data, results, and plot.
 #' @return A piecewiseSEM fit or a list containing fit results and plot data.
 #'
 #' @family sem-formula

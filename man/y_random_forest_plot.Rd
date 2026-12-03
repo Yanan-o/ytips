@@ -18,27 +18,27 @@ y_random_forest_plot(
 )
 }
 \arguments{
-\item{df}{Data frame containing the response and all predictor columns.}
+\item{df}{Data frame containing \code{y} and all columns named in \code{x}.}
 
-\item{x}{Character vector of predictor column names.}
+\item{x}{Character vector of numeric predictor column names.}
 
-\item{y}{Name of one response column.}
+\item{y}{Character name of one response column.}
 
-\item{x.group}{Optional data frame with predictor names in the first column
-and display groups in the second.}
+\item{x.group}{Optional two-column data frame mapping predictors to groups.}
 
-\item{sort}{Whether to sort variables by importance.}
+\item{sort}{Logical; \code{TRUE} sorts variables by importance.}
 
-\item{n.top}{Maximum number of variables to display.}
+\item{n.top}{Integer maximum number of variables displayed when \code{sort = TRUE}.}
 
-\item{fig.name}{Optional data frame: input labels in column 1 and display
-labels in column 2.}
+\item{fig.name}{Optional two-column data frame mapping input labels to display
+labels.}
 
-\item{cols}{Optional color values.}
+\item{cols}{Optional vector of group colors.}
 
-\item{coord.flip}{Whether to flip plot coordinates.}
+\item{coord.flip}{Logical; \code{TRUE} flips plot coordinates.}
 
-\item{output}{Output mode; see the function description.}
+\item{output}{\code{"p"} returns the plot; another value returns a list with
+importance results and the plot.}
 }
 \value{
 A ggplot object or a list containing importance results.

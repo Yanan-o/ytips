@@ -2,8 +2,8 @@
 #' @description Draws a Shapiro-Wilk test, histogram, density, QQ plot and
 #' Cullen-Frey diagnostic.
 #'
-#' @param x Numeric vector of observed values.
-#' @param discrete Logical; whether `x` contains discrete counts.
+#' @param x Numeric vector with more than one distinct value.
+#' @param discrete Logical; `TRUE` treats `x` as discrete counts.
 #' @return The distribution-diagnostic result.
 #'
 #' @family diagnostics
@@ -26,7 +26,7 @@ y_descdist <- function(x, discrete = FALSE){
 #' @description Identifies values outside the interquartile range.
 #'
 #' @param x Numeric vector.
-#' @param multiplier Interquartile-range multiplier.
+#' @param multiplier Numeric interquartile-range multiplier; default `3`.
 #' @param action `"flag"` returns a logical vector identifying outliers,
 #' `"na"` replaces outliers with `NA`, and `"winsorize"` replaces outliers with
 #' the nearest boundary.
@@ -113,11 +113,11 @@ y_fit_summary <- function(fit){
 #' optional residual diagnostics and random-forest variable importance.
 #'
 #' @param fit A fitted model accepted by [y_fit_summary()].
-#' @param fig.name Optional data frame: input labels in column 1 and display
-#' labels in column 2.
-#' @param show.random.forest Whether to add random-forest variable importance.
-#' @param rr.inc R-squared label spacing.
-#' @param diagnostics Whether to draw model residual diagnostics.
+#' @param fig.name Optional two-column data frame mapping input labels in column
+#' 1 to display labels in column 2.
+#' @param show.random.forest Logical; `TRUE` adds random-forest importance.
+#' @param rr.inc Numeric vector of length two controlling label spacing.
+#' @param diagnostics Logical; `TRUE` draws model residual diagnostics.
 #' @return A ggplot object.
 #'
 #' @family fit-summary
@@ -165,7 +165,7 @@ y_fit_estplot <- function(fit, fig.name = NULL, show.random.forest = FALSE, rr.i
 #'
 #' @param fit A fitted model accepted by [y_fit_summary()]. `show = "mse"`
 #' requires one categorical predictor.
-#' @param digits Number of decimal places.
+#' @param digits Integer number of decimal places.
 #' @param show `"est"` displays coefficient estimates with significance marks;
 #' `"mse"` displays observed group means and standard errors.
 #' @return A one-row wide data frame with numeric `R2`, or `Rm` and `Rc` for
@@ -205,10 +205,11 @@ y_fit_msetable <- function(fit, digits = 2, show = c("est", "mse")){
 #' @title Generate fitted values and confidence intervals
 #' @description Adds fitted values and 95% confidence intervals to model data.
 #'
-#' @param fit A fitted `lm`, `glm`, `lmer`, `glmer`, `glmmTMB` or `brmsfit` model.
-#' @param newdata `NULL` uses model data; a data frame supplies predictors;
-#' `"grid"` generates predictor combinations.
-#' @param re_formula `NA` excludes random effects; `NULL` includes them.
+#' @param fit A fitted `lm`, `glm`, `lmer`, `glmer`, `glmmTMB`, or `brmsfit`
+#' model.
+#' @param newdata `NULL` uses model data, a data frame supplies predictor values,
+#' `"grid"` generates predictor combinations, and `"new"` uses a denser grid.
+#' @param re_formula `NA` excludes random effects and `NULL` includes them.
 #' @return A data frame containing fitted values and intervals.
 #'
 #' @family fit-summary
@@ -235,9 +236,9 @@ y_fit_predict <- function(fit, newdata = NULL, re_formula = NA){
 #' @description Updates a formula, orders fixed-effect terms and keeps random
 #' effects.
 #'
-#' @param fit A fitted `lm`, `glm`, `lmer`, `glmer` or `glmmTMB` model.
+#' @param fit A fitted `lm`, `glm`, `lmer`, `glmer`, or `glmmTMB` model.
 #' @param str Formula update text, such as `"+ x1 - x2"`.
-#' @param x.order Optional fixed-effect term order.
+#' @param x.order Optional character vector giving fixed-effect term order.
 #' @return An updated fitted model.
 #'
 #' @family fit-summary
@@ -271,8 +272,9 @@ y_fit_update <- function(fit, str = '', x.order = NULL){
 #'
 #' @param fit A fitted model accepted by [MuMIn::dredge()]. Use
 #' `na.action = na.fail`.
-#' @param rank Ranking criterion, such as `"AICc"`, `"AIC"` or `"BIC"`.
-#' @param top Number of ranked subsets, excluding the full model.
+#' @param rank Ranking criterion name or function, such as `"AICc"`, `"AIC"`, or
+#' `"BIC"`.
+#' @param top Integer number of ranked subsets, excluding the full model.
 #' @return A list with `best_fit` and `fit_rank`. `fit_rank` contains `rank`,
 #' `formula`, `R2` or `Rm`/`Rc`, `AICc`, `AIC` and `BIC`; the full model has
 #' `rank = 0`.
@@ -319,8 +321,8 @@ y_fit_models_rank <- function(fit, rank = "AICc", top = 10){
 #' models within `delta < 3`.
 #'
 #' @param fit A fitted model accepted by [MuMIn::dredge()].
-#' @param fig.name Optional data frame: input labels in column 1 and display
-#' labels in column 2.
+#' @param fig.name Optional two-column data frame mapping input labels in column
+#' 1 to display labels in column 2.
 #' @return A list with `sw` (relative importance) and `avg` (coefficients).
 #'
 #' @family model-select
@@ -355,18 +357,18 @@ y_fit_model_avg <- function(fit, fig.name = NULL){
 #' @title Plot random-forest variable importance
 #' @description Runs a permuted random forest and plots variable importance.
 #'
-#' @param df Data frame containing the response and all predictor columns.
-#' @param x Character vector of predictor column names.
-#' @param y Name of one response column.
-#' @param x.group Optional data frame with predictor names in the first column
-#' and display groups in the second.
-#' @param sort Whether to sort variables by importance.
-#' @param n.top Maximum number of variables to display.
-#' @param fig.name Optional data frame: input labels in column 1 and display
-#' labels in column 2.
-#' @param cols Optional color values.
-#' @param coord.flip Whether to flip plot coordinates.
-#' @param output Output mode; see the function description.
+#' @param df Data frame containing `y` and all columns named in `x`.
+#' @param x Character vector of numeric predictor column names.
+#' @param y Character name of one response column.
+#' @param x.group Optional two-column data frame mapping predictors to groups.
+#' @param sort Logical; `TRUE` sorts variables by importance.
+#' @param n.top Integer maximum number of variables displayed when `sort = TRUE`.
+#' @param fig.name Optional two-column data frame mapping input labels to display
+#' labels.
+#' @param cols Optional vector of group colors.
+#' @param coord.flip Logical; `TRUE` flips plot coordinates.
+#' @param output `"p"` returns the plot; another value returns a list with
+#' importance results and the plot.
 #' @return A ggplot object or a list containing importance results.
 #'
 #' @family model-select

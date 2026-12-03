@@ -15,14 +15,14 @@ y_fit_estplot(
 \arguments{
 \item{fit}{A fitted model accepted by \code{\link[=y_fit_summary]{y_fit_summary()}}.}
 
-\item{fig.name}{Optional data frame: input labels in column 1 and display
-labels in column 2.}
+\item{fig.name}{Optional two-column data frame mapping input labels in column
+1 to display labels in column 2.}
 
-\item{show.random.forest}{Whether to add random-forest variable importance.}
+\item{show.random.forest}{Logical; \code{TRUE} adds random-forest importance.}
 
-\item{rr.inc}{R-squared label spacing.}
+\item{rr.inc}{Numeric vector of length two controlling label spacing.}
 
-\item{diagnostics}{Whether to draw model residual diagnostics.}
+\item{diagnostics}{Logical; \code{TRUE} draws model residual diagnostics.}
 }
 \value{
 A ggplot object.

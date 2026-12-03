@@ -7,9 +7,9 @@
 color_y(n, colbar = 3)
 }
 \arguments{
-\item{n}{Number of colors wanted, or an index vector.}
+\item{n}{Positive integer number of colors, or an integer index vector.}
 
-\item{colbar}{Palette identifier: 1, 2, or 3.}
+\item{colbar}{Integer palette ID: \code{1}, \code{2}, or \code{3}.}
 }
 \value{
 A character vector of colors.

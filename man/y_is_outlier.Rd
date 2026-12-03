@@ -9,7 +9,7 @@ y_is_outlier(x, multiplier = 3, action = c("flag", "na", "winsorize"))
 \arguments{
 \item{x}{Numeric vector.}
 
-\item{multiplier}{Interquartile-range multiplier.}
+\item{multiplier}{Numeric interquartile-range multiplier; default \code{3}.}
 
 \item{action}{\code{"flag"} returns a logical vector identifying outliers,
 \code{"na"} replaces outliers with \code{NA}, and \code{"winsorize"} replaces outliers with

@@ -15,13 +15,13 @@ y_price_part_plot(
 \arguments{
 \item{price.df}{Data returned by \code{\link[=y_price_part]{y_price_part()}}.}
 
-\item{price}{Number of Price-equation components: 2, 3, or 5.}
+\item{price}{Integer number of Price-equation components: \code{2}, \code{3}, or \code{5}.}
 
-\item{cols}{Optional color values.}
+\item{cols}{Optional vector of component colors.}
 
-\item{xlim}{Optional x-axis limits.}
+\item{xlim}{Optional numeric vector of length two for x-axis limits.}
 
-\item{show}{Whether to show all paths or only the mean path.}
+\item{show}{\code{"all"} shows all sample paths; \code{"mean"} shows mean paths only.}
 }
 \value{
 A ggplot object.

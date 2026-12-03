@@ -7,14 +7,16 @@
 y_ps(otu.df, sample.df, taxa.df = NULL, rarefy = FALSE)
 }
 \arguments{
-\item{otu.df}{Abundance table whose first column contains taxon identifiers.}
+\item{otu.df}{Data frame; column 1 contains taxon IDs and remaining columns
+contain sample abundances.}
 
-\item{sample.df}{Sample-data table whose first column contains sample
-identifiers.}
+\item{sample.df}{Data frame; column 1 contains sample IDs and remaining
+columns contain sample metadata.}
 
-\item{taxa.df}{Optional taxonomy table.}
+\item{taxa.df}{Optional taxonomy data frame whose first column matches
+\code{otu.df} taxon IDs.}
 
-\item{rarefy}{Whether to rarefy samples to an even depth.}
+\item{rarefy}{Logical; \code{TRUE} rarefies samples to an equal depth.}
 }
 \value{
 A phyloseq object.

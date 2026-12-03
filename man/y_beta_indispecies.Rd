@@ -7,9 +7,9 @@
 y_beta_indispecies(spe, trt)
 }
 \arguments{
-\item{spe}{A community matrix with samples in rows.}
+\item{spe}{Numeric community matrix; samples are rows and taxa are columns.}
 
-\item{trt}{Treatment grouping vector.}
+\item{trt}{Grouping vector with one value per \code{spe} row.}
 }
 \value{
 A named list with \code{indval.res}, the indicator-species significance

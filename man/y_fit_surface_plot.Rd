@@ -14,12 +14,12 @@ y_fit_surface_plot(
 \arguments{
 \item{fit}{A fitted model with one response and exactly two numeric predictors.}
 
-\item{fig.name}{Optional data frame: input labels in column 1 and display
-labels in column 2.}
+\item{fig.name}{Optional two-column data frame mapping input labels to display
+labels.}
 
-\item{fill.lim}{Optional limits for the fill scale.}
+\item{fill.lim}{Optional numeric vector of length two for fill-scale limits.}
 
-\item{cols}{Optional color values.}
+\item{cols}{Character vector of three colors for low, middle, and high values.}
 }
 \value{
 A named list containing the two-predictor surface plot (\code{xxp})

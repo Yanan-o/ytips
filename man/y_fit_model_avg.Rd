@@ -9,8 +9,8 @@ y_fit_model_avg(fit, fig.name = NULL)
 \arguments{
 \item{fit}{A fitted model accepted by \code{\link[MuMIn:dredge]{MuMIn::dredge()}}.}
 
-\item{fig.name}{Optional data frame: input labels in column 1 and display
-labels in column 2.}
+\item{fig.name}{Optional two-column data frame mapping input labels in column
+1 to display labels in column 2.}
 }
 \value{
 A list with \code{sw} (relative importance) and \code{avg} (coefficients).

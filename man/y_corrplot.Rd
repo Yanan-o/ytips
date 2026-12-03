@@ -16,23 +16,23 @@ y_corrplot(
 )
 }
 \arguments{
-\item{df}{Data frame with x labels, y labels, correlations, and optional
-significance labels.}
+\item{df}{Data frame with \code{name_x}, \code{name_y}, and numeric \code{value} columns,
+plus an optional \code{p.sig} label column.}
 
-\item{fill.lim}{Optional limits for correlation colors.}
+\item{fill.lim}{Optional numeric vector of length two for correlation colors.}
 
-\item{point.size}{Bubble-size multiplier.}
+\item{point.size}{Positive numeric bubble-size multiplier.}
 
 \item{fig.name}{Optional two-column data frame: input labels in column 1 and
 display labels in column 2. Applies to both axes.}
 
 \item{legend.title}{Character string used as the legend title.}
 
-\item{base.size}{Base text size.}
+\item{base.size}{Positive numeric base text size.}
 
 \item{legend.direction}{Legend direction, \code{"v"} or \code{"h"}.}
 
-\item{cols}{Colors for low, middle, and high correlations.}
+\item{cols}{Character vector of three colors for low, middle, and high values.}
 }
 \value{
 A ggplot object.

@@ -20,23 +20,25 @@ yy_network_plot(
 \arguments{
 \item{igraph}{An igraph network object.}
 
-\item{c.group}{Optional cross-kingdom or higher-level grouping table.}
+\item{c.group}{Optional table with node names in column 1 and higher-level
+layout groups in column 2.}
 
-\item{v.group}{Optional node-grouping table.}
+\item{v.group}{Optional table with node names in column 1 and displayed groups
+in column 2.}
 
-\item{v.size}{Optional node sizes.}
+\item{v.size}{Optional numeric node sizes or a named size table.}
 
-\item{v.cols}{Node-group colors.}
+\item{v.cols}{Optional vector of node-group colors.}
 
-\item{m.cols}{Module colors.}
+\item{m.cols}{Optional vector of module colors.}
 
-\item{show.module}{Minimum module size to display.}
+\item{show.module}{Integer minimum module size to display.}
 
-\item{m.gamma}{Leiden resolution parameter.}
+\item{m.gamma}{Numeric Leiden clustering resolution.}
 
-\item{layout}{igraph layout expression.}
+\item{layout}{Character igraph layout expression.}
 
-\item{layout.size}{Layout scaling values.}
+\item{layout.size}{Numeric vector of layout scaling values, recycled as needed.}
 }
 \value{
 A list containing node and edge tables, invisibly.

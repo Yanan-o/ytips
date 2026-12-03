@@ -1,8 +1,8 @@
 #' @title Color palette helper
 #' @description Generates a color vector from one of three preset palettes.
 #'
-#' @param n Number of colors wanted, or an index vector.
-#' @param colbar Palette identifier: 1, 2, or 3.
+#' @param n Positive integer number of colors, or an integer index vector.
+#' @param colbar Integer palette ID: `1`, `2`, or `3`.
 #' @return A character vector of colors.
 #' @examples
 #' color_y(4)
@@ -24,7 +24,7 @@ color_y <- function(n, colbar = 3){
 #' @title Default clean ggplot theme
 #' @description Creates the package's default white-background theme.
 #'
-#' @param base.size Base font size. Defaults to 11.
+#' @param base.size Positive numeric base font size; default `11`.
 #' @return A ggplot2 theme object.
 #' @examples
 #' library(ggplot2)
@@ -51,22 +51,23 @@ no_axis_x_title <- ggplot2::theme(axis.title.x = ggplot2::element_blank())
 #' @title Save or print a ggplot or patchwork figure
 #' @description Prints a ggplot or patchwork figure, or saves it as a TIFF.
 #'
-#' @param p A ggplot object, or a list of ggplot objects.
-#' @param nrow Number of rows.
-#' @param width Figure width in inches.
-#' @param height Figure height in inches.
-#' @param spacer Integer positions at which to insert patchwork spacers.
-#' @param xlim,ylim Optional shared axis limits.
-#' @param x.axis,y.axis Whether to retain x/y axis text and ticks.
-#' @param x.lab,y.lab Whether to retain x/y axis titles.
-#' @param lab.collect Axis-title collection option.
-#' @param title.p Optional panel titles.
+#' @param p A ggplot object or a list of ggplot objects.
+#' @param nrow Positive integer number of plot rows.
+#' @param width Numeric figure width in inches.
+#' @param height Numeric figure height in inches.
+#' @param spacer Optional integer positions at which to insert blank panels.
+#' @param xlim,ylim Optional numeric vectors of length two for shared axis limits.
+#' @param x.axis,y.axis Logical; `FALSE` removes axis text and ticks.
+#' @param x.lab,y.lab Logical; `FALSE` removes axis titles.
+#' @param lab.collect Patchwork axis-title collection setting.
+#' @param title.p Optional character vector of panel titles.
 #' @param save Output path without `.tiff`; `NULL` prints the figure.
-#' @param tag.levels Optional panel labels, such as `"a"`.
-#' @param dpi Output resolution in dots per inch. Defaults to 300.
+#' @param tag.levels Optional panel-label scheme accepted by patchwork.
+#' @param dpi Positive numeric output resolution; default `300`.
 #' @param show.legend One of `"collect"`, `"last"`, `"none"`, `"all"`, or
 #' `"keep"`.
-#' @param legend.position Legend position.
+#' @param legend.position Character or numeric legend position accepted by
+#' ggplot2.
 #' @param ... Additional theme elements passed to [ggplot2::theme()].
 #' @return The figure invisibly when printing; otherwise the output path
 #' invisibly.

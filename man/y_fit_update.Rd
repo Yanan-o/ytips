@@ -7,11 +7,11 @@
 y_fit_update(fit, str = "", x.order = NULL)
 }
 \arguments{
-\item{fit}{A fitted \code{lm}, \code{glm}, \code{lmer}, \code{glmer} or \code{glmmTMB} model.}
+\item{fit}{A fitted \code{lm}, \code{glm}, \code{lmer}, \code{glmer}, or \code{glmmTMB} model.}
 
 \item{str}{Formula update text, such as \code{"+ x1 - x2"}.}
 
-\item{x.order}{Optional fixed-effect term order.}
+\item{x.order}{Optional character vector giving fixed-effect term order.}
 }
 \value{
 An updated fitted model.

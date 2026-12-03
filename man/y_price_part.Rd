@@ -7,14 +7,14 @@
 y_price_part(spe, trt, func.inrr = NULL, pairs.id = NULL)
 }
 \arguments{
-\item{spe}{A community matrix with samples in rows.}
+\item{spe}{Numeric community matrix; samples are rows and taxa are columns.}
 
-\item{trt}{Treatment grouping vector.}
+\item{trt}{Grouping vector with one value per \code{spe} row.}
 
-\item{func.inrr}{Optional function expression used to transform a sample
-pair.}
+\item{func.inrr}{Optional function applied to each sample-pair function value.}
 
-\item{pairs.id}{Optional sample-pair identifiers separated by \code{" vs "}.}
+\item{pairs.id}{Optional character vector of sample-pair IDs using
+\code{"sample1 vs sample2"}.}
 }
 \value{
 A data frame of Price-equation components.

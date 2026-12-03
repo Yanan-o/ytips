@@ -7,12 +7,13 @@
 y_fit_predict(fit, newdata = NULL, re_formula = NA)
 }
 \arguments{
-\item{fit}{A fitted \code{lm}, \code{glm}, \code{lmer}, \code{glmer}, \code{glmmTMB} or \code{brmsfit} model.}
+\item{fit}{A fitted \code{lm}, \code{glm}, \code{lmer}, \code{glmer}, \code{glmmTMB}, or \code{brmsfit}
+model.}
 
-\item{newdata}{\code{NULL} uses model data; a data frame supplies predictors;
-\code{"grid"} generates predictor combinations.}
+\item{newdata}{\code{NULL} uses model data, a data frame supplies predictor values,
+\code{"grid"} generates predictor combinations, and \code{"new"} uses a denser grid.}
 
-\item{re_formula}{\code{NA} excludes random effects; \code{NULL} includes them.}
+\item{re_formula}{\code{NA} excludes random effects and \code{NULL} includes them.}
 }
 \value{
 A data frame containing fitted values and intervals.

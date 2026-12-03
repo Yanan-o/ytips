@@ -9,7 +9,7 @@ yy_envfit_arrow(model.ord, env)
 \arguments{
 \item{model.ord}{An ordination model returned by vegan.}
 
-\item{env}{Environmental variables.}
+\item{env}{Environmental data frame with one row per model sample.}
 }
 \value{
 A data frame of projected environmental arrows.

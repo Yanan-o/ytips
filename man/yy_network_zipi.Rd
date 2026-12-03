@@ -9,11 +9,11 @@ yy_network_zipi(igraph, cols.df = NULL, pchs.df = NULL, m.gamma = 0)
 \arguments{
 \item{igraph}{An igraph network object.}
 
-\item{cols.df}{Optional node color table.}
+\item{cols.df}{Optional table with \code{name} and \code{color} columns.}
 
-\item{pchs.df}{Optional node shape table.}
+\item{pchs.df}{Optional table with \code{name} and \code{c.group} columns.}
 
-\item{m.gamma}{Leiden resolution parameter.}
+\item{m.gamma}{Numeric Leiden clustering resolution.}
 }
 \value{
 A list containing a Zi-Pi plot and role table.

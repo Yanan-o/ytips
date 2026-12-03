@@ -9,7 +9,7 @@ yy_network_modularity(igraph, m.gamma = 0)
 \arguments{
 \item{igraph}{An igraph network object.}
 
-\item{m.gamma}{Leiden resolution parameter.}
+\item{m.gamma}{Numeric Leiden clustering resolution.}
 }
 \value{
 An igraph community-detection result.

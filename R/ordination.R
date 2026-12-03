@@ -63,10 +63,13 @@
 #' @title Convert a phyloseq object to community matrices
 #' @description Converts phyloseq data to community matrices.
 #'
-#' @param ps A phyloseq object.
-#' @param i.trt Column index or name defining treatment groups.
-#' @param i.env Optional environmental-variable columns.
-#' @param output Output mode; see the function description.
+#' @param ps A phyloseq object with sample data.
+#' @param i.trt Integer column index or character column name in sample data
+#' defining treatment groups.
+#' @param i.env Optional integer/character indices or names of environmental
+#' columns; `NULL` omits environmental data.
+#' @param output `"spe"` returns only the sample-by-taxon matrix; any other value
+#' returns a list containing `spe`, `trt`, and `env`.
 #' @return A community matrix or a list of converted data.
 #'
 #' @family ps-data
@@ -93,7 +96,7 @@ y_ps_to_spe <- function(ps, i.trt = 1, i.env = NULL, output = 'spe'){
 #' @description Calculates abundance, richness, Shannon, Simpson and Pielou
 #' metrics.
 #'
-#' @param spe A community matrix with samples in rows.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
 #' @return A data frame of alpha-diversity metrics.
 #'
 #' @family diversity
@@ -116,11 +119,11 @@ y_alpha_diversity <- function(spe){
 #' @description Calculates Price-equation components for sample pairs,
 #' including richness, composition, colonization and extinction effects.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
-#' @param func.inrr Optional function expression used to transform a sample
-#' pair.
-#' @param pairs.id Optional sample-pair identifiers separated by `" vs "`.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
+#' @param trt Grouping vector with one value per `spe` row.
+#' @param func.inrr Optional function applied to each sample-pair function value.
+#' @param pairs.id Optional character vector of sample-pair IDs using
+#' `"sample1 vs sample2"`.
 #' @return A data frame of Price-equation components.
 #'
 #' @examples
@@ -183,10 +186,10 @@ y_price_part <- function(spe, trt, func.inrr = NULL, pairs.id = NULL){
 #' @description Plots two-, three- or five-component Price-equation paths.
 #'
 #' @param price.df Data returned by [y_price_part()].
-#' @param price Number of Price-equation components: 2, 3, or 5.
-#' @param cols Optional color values.
-#' @param xlim Optional x-axis limits.
-#' @param show Whether to show all paths or only the mean path.
+#' @param price Integer number of Price-equation components: `2`, `3`, or `5`.
+#' @param cols Optional vector of component colors.
+#' @param xlim Optional numeric vector of length two for x-axis limits.
+#' @param show `"all"` shows all sample paths; `"mean"` shows mean paths only.
 #' @return A ggplot object.
 #'
 #' @family diversity
@@ -221,9 +224,9 @@ y_price_part_plot <- function(price.df, price = 5, cols = NULL, xlim = NULL, sho
   if(show[1] == 'mean'){ggplot() -> p} else{
     ggplot() + geom_point(data = c.0, aes(x = y.rich, y = y.func), shape = '_', size = 3, alpha = .3) +
     geom_point(data = c.0, aes(x = x.rich, y = x.func), shape = '*', size = 5, alpha = .3)  -> p
-    for(j in 1:nrow(c.0)){p <- p + price_part_line(c.0[j, ], price = price, xlim = xlim, alpha = .2, size = .2)} }
+    for(j in 1:nrow(c.0)){p <- p + price_part_line(c.0[j, ], price = price, xlim = xlim, alpha = .2, linewidth = .2)} }
 
-  for(i in 1:nrow(c.mean)){p <- p + price_part_line(c.mean[i, ], price = price, xlim = xlim, alpha = 1, size = .5)}
+  for(i in 1:nrow(c.mean)){p <- p + price_part_line(c.mean[i, ], price = price, xlim = xlim, alpha = 1, linewidth = .5)}
 
   p + scale_color_manual("Component", values = c(cols)) +
     geom_point(data = c.mean, aes(x = y.rich, y = y.func), shape = '_', size = 5) +
@@ -237,9 +240,11 @@ y_price_part_plot <- function(price.df, price = 5, cols = NULL, xlim = NULL, sho
 #' @description Partitions Sorensen and Bray-Curtis beta diversity into
 #' turnover/nestedness or balanced variation/gradient components.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
-#' @param pairs.id Optional sample-pair identifiers separated by `" vs "`.
+#' @param spe Numeric community matrix with raw abundances; samples are rows and
+#' taxa are columns.
+#' @param trt Grouping vector with one value per `spe` row.
+#' @param pairs.id Optional character vector of sample-pair IDs using
+#' `"sample1 vs sample2"`.
 #' @return A named list with `beta_part.res`, the pairwise diversity
 #' components, and `plot`, a named list of two ggplot objects.
 #'
@@ -293,14 +298,16 @@ y_beta_part <- function(spe, trt, pairs.id = NULL){
 #' @description Calculates species contributions to Bray-Curtis dissimilarity
 #' and groups the remainder as Others.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
-#' @param pairs.id Optional sample-pair identifiers separated by `" vs "`.
-#' @param cols Optional color values.
-#' @param ylim Upper y-axis limit.
-#' @param show.contri Cumulative contribution retained before grouping Others.
-#' @param show.adonis Whether to add PERMANOVA results to the plot.
-#' @param show.p.pairs Text filter for displayed pairwise PERMANOVA results.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
+#' @param trt Grouping vector with one value per `spe` row.
+#' @param pairs.id Optional character vector of sample-pair IDs using
+#' `"sample1 vs sample2"`.
+#' @param cols Optional vector of bar colors.
+#' @param ylim Numeric upper y-axis limit.
+#' @param show.contri Numeric cumulative contribution retained before remaining
+#' taxa are pooled as `"Others"`.
+#' @param show.adonis Logical; `TRUE` adds PERMANOVA results.
+#' @param show.p.pairs Optional character vector of treatment pairs to display.
 #' @param ... Additional arguments passed to [yy_adonis_summary()] when
 #' `show.adonis = TRUE`, including `show.p` or `rr.inc`.
 #' @return A named list with `simper.res`, `simper.res.mean`, and `plot`.
@@ -343,8 +350,8 @@ y_beta_simper <- function(spe, trt, pairs.id = NULL, cols = NULL, ylim = 1,
 #' @title Identify indicator species
 #' @description Tests indicator species with multipatt.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
+#' @param trt Grouping vector with one value per `spe` row.
 #' @return A named list with `indval.res`, the indicator-species significance
 #' table, and `plot`, a ggplot object.
 #'
@@ -364,7 +371,7 @@ y_beta_indispecies <- function(spe, trt){
     mutate(trt = gsub('s.', '', trt)) %>% select(species, trt, p.value) %>% merge(indval.str, by = c('species', 'trt'), all = TRUE) %>%
     mutate(p.sig = ifelse((p.value > 0.05 | is.na(p.value)), '', '*')) %>% mutate(trt = factor(trt, levels = levels(indval$cluster))) -> indval.df
 
-  ggplot(indval.df, aes(x = trt, y = species)) + geom_tile(color = 0, fill = NA, size = .05) + geom_point(aes(size = Indval, colour = p.sig), pch = 16) +
+  ggplot(indval.df, aes(x = trt, y = species)) + geom_tile(color = 0, fill = NA, linewidth = .05) + geom_point(aes(size = Indval, colour = p.sig), pch = 16) +
     scale_color_manual('p-value', values = c("grey", "red"), labels = c("Not sig.", "p < 0.05")) + theme_minimal() + labs(x = '', y = '') +
     theme(axis.text = element_text(colour = 1), axis.text.x = element_text(angle = 45, hjust = 1), legend.key.size = unit(.16, "in")) -> p
 
@@ -376,12 +383,12 @@ y_beta_indispecies <- function(spe, trt){
 #' @title Run PERMANOVA and format the result
 #' @description Runs PERMANOVA and formats its results.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
-#' @param show.p Significance threshold used for display.
-#' @param show.p.pairs Text filter for pairwise PERMANOVA results.
-#' @param xylim Symmetric ordination-axis limits.
-#' @param rr.inc Numeric controls for label spacing.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
+#' @param trt Grouping vector with one value per `spe` row.
+#' @param show.p Numeric p-value threshold between 0 and 1.
+#' @param show.p.pairs Optional character vector of treatment pairs to display.
+#' @param xylim Numeric symmetric limit for both ordination axes.
+#' @param rr.inc Numeric label-spacing increment.
 #' @return A list containing formatted PERMANOVA labels.
 #'
 #' @keywords internal
@@ -417,7 +424,8 @@ yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.p.pairs = c('', 'CK'
 #' @title Format constrained-ordination tests
 #' @description Formats constrained-ordination tests.
 #'
-#' @param model.ord An ordination model returned by vegan.
+#' @param model.ord A constrained ordination model returned by vegan, such as
+#' `rda()` or `cca()`.
 #' @return A list containing formatted test labels and arrow colors.
 #'
 #' @keywords internal
@@ -443,7 +451,7 @@ yy_anova_cca_summary <- function(model.ord){
 #' @description Projects environmental variables into an ordination.
 #'
 #' @param model.ord An ordination model returned by vegan.
-#' @param env Environmental variables.
+#' @param env Environmental data frame with one row per model sample.
 #' @return A data frame of projected environmental arrows.
 #'
 #' @keywords internal
@@ -461,12 +469,13 @@ yy_envfit_arrow <- function(model.ord, env){
 #' @title Calculate individual environmental contributions
 #' @description Calculates environmental contributions.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param env Environmental variables.
-#' @param env.list Optional list defining groups of environmental variables.
-#' @param method Ordination or grouping method.
-#' @param type Explained-variation metric.
-#' @param cols Optional color values.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
+#' @param env Environmental data frame with one row per `spe` sample.
+#' @param env.list Optional named list of integer/character column selections
+#' defining environmental-variable groups.
+#' @param method Ordination method: `"RDA"`, `"dbRDA"`, or `"CCA"`.
+#' @param type Explained-variation metric: `"R2"` or `"adjR2"`.
+#' @param cols Optional vector of variable-group colors.
 #' @return A list containing individual and grouped contributions.
 #'
 #' @examples
@@ -503,22 +512,25 @@ y_rdacca_hp <- function(spe, env, env.list = NULL, method =  c('RDA', 'dbRDA', '
 #' @title Plot points and environmental arrows
 #' @description Draws ordination points, hulls, arrows and fit labels.
 #'
-#' @param point.df Point coordinates with columns for the two axes and
-#' treatment.
-#' @param arrow.df Arrow coordinates and colors.
-#' @param eig Optional ordination eigenvalues.
-#' @param rr.txt Optional formatted fit text.
-#' @param n.mark Hull or ellipse marker configuration.
-#' @param fig.name Optional data frame: input labels in column 1 and display
-#' labels in column 2.
-#' @param arrow.length Multiplier for environmental-arrow length.
-#' @param xylim Symmetric ordination-axis limits.
-#' @param show.point Whether to draw sample points instead of group summaries.
-#' @param cols Optional color values.
-#' @param shape Point shapes.
-#' @param lab.xy Ordination-axis prefix.
-#' @param legend.title Legend title.
-#' @param show.density Whether to add marginal density plots.
+#' @param point.df Data frame with exactly three columns in this order:
+#' coordinate axis 1, coordinate axis 2, and treatment.
+#' @param arrow.df Optional data frame with columns `index`, `xend`, `yend`, and
+#' `color`.
+#' @param eig Optional numeric vector of ordination eigenvalues.
+#' @param rr.txt Optional character text added as a formatted fit label.
+#' @param n.mark Integer; `0` draws hulls and a positive value sets the ellipse
+#' marker resolution.
+#' @param fig.name Optional two-column data frame mapping input labels to display
+#' labels.
+#' @param arrow.length Numeric multiplier for environmental-arrow length.
+#' @param xylim Numeric symmetric limit for both ordination axes.
+#' @param show.point Logical; `TRUE` draws samples and `FALSE` draws group means
+#' with standard-error bars.
+#' @param cols Optional vector of treatment colors.
+#' @param shape Optional vector of ggplot2 point shapes.
+#' @param lab.xy Character prefix for both ordination-axis labels.
+#' @param legend.title Character legend title.
+#' @param show.density Logical; `TRUE` adds marginal density plots.
 #' @return A ggplot object.
 #'
 #' @keywords internal
@@ -542,10 +554,10 @@ yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, rr.txt = NULL, n.
     geom_errorbarh(aes(xmin = Dim1 - se.1, xmax = Dim1 + se.1, color = trt), width = 0) + geom_point(aes(shape = trt, color = trt), size = 2) -> p
     } else{
     point.df %>% ggplot(aes(x = Dim1, y = Dim2)) + geom_point(aes(shape = trt, color = trt), size = 1.5) -> p
-    if(n.mark == 0){p + ggforce::geom_mark_hull(aes(fill = trt, color = trt), expand = unit(2, "mm"), alpha = .2, size = .2) -> p
+    if(n.mark == 0){p + ggforce::geom_mark_hull(aes(fill = trt, color = trt), expand = unit(2, "mm"), alpha = .2, linewidth = .2) -> p
     } else{p + ggforce::geom_mark_ellipse(aes(fill = trt, color = trt), n = n.mark, expand = .05, tol = .01, alpha = .2, linetype = 0) -> p} }
 
-  p + geom_hline(yintercept = 0, linetype = 2, size = .2) + geom_vline(xintercept = 0 ,linetype = 2, size = .2) +
+  p + geom_hline(yintercept = 0, linetype = 2, linewidth = .2) + geom_vline(xintercept = 0 ,linetype = 2, linewidth = .2) +
     scale_colour_manual(legend.title, values = cols) + scale_shape_manual(legend.title, values = shape) + scale_fill_manual(legend.title, values = cols) +
     theme_classic() + theme(legend.background = element_blank(), legend.key.size = unit(.16, 'in')) + ylim(-xylim, xylim) + xlim(-xylim, xylim) -> p
 
@@ -556,7 +568,7 @@ yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, rr.txt = NULL, n.
     arrow.df %>% rename_with(~c("index", "xend", "yend", 'color')) %>% mutate(xend = xend * arrow.length, yend = yend * arrow.length) -> arrow.df
     if(!is.null(fig.name)){arrow.df %>% mutate(index = fig.name[match(index, fig.name[,1]), 2]) -> arrow.df}
 
-    p + geom_segment(data = arrow.df, aes( x = 0, y = 0, xend = xend, yend = yend), size = .2, colour = arrow.df$color, arrow = arrow(length = unit(.1, 'cm'))) +
+    p + geom_segment(data = arrow.df, aes( x = 0, y = 0, xend = xend, yend = yend), linewidth = .2, colour = arrow.df$color, arrow = arrow(length = unit(.1, 'cm'))) +
         geom_text(data = arrow.df, aes(x = xend, y = yend, label = index), size = 2.3, colour = arrow.df$color, hjust = (1 - sign(arrow.df$xend))/2, angle = (180/pi)*atan(arrow.df$yend/arrow.df$xend)) -> p
     }
 
@@ -570,9 +582,9 @@ yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, rr.txt = NULL, n.
 #' @title Draw a principal-components ordination
 #' @description Draws a PCA ordination.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
-#' @param show.arrow Whether or how environmental arrows are displayed.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
+#' @param trt Grouping vector with one value per `spe` row.
+#' @param show.arrow Logical; `TRUE` draws environmental arrows.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
 #' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
 #' @return A ggplot object.
@@ -605,13 +617,13 @@ y_pca_plot <- function(spe, trt, show.arrow = TRUE, ...){
 #' @title Draw a principal-coordinates ordination
 #' @description Draws a PCoA ordination.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
-#' @param env Environmental variables.
-#' @param show.p Significance threshold for pairwise PERMANOVA results.
-#' @param show.p.pairs Text filter for displayed pairwise PERMANOVA results.
-#' @param xylim Symmetric ordination-axis limits.
-#' @param rr.inc Numeric controls for PERMANOVA label spacing.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
+#' @param trt Grouping vector with one value per `spe` row.
+#' @param env Optional environmental data frame with one row per `spe` sample.
+#' @param show.p Numeric p-value threshold between 0 and 1.
+#' @param show.p.pairs Optional character vector of treatment pairs to display.
+#' @param xylim Numeric symmetric limit for both ordination axes.
+#' @param rr.inc Numeric PERMANOVA label-spacing increment.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
 #' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
 #' @return A ggplot object.
@@ -645,13 +657,13 @@ y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '',
 #' @title Draw a non-metric multidimensional scaling ordination
 #' @description Draws an NMDS ordination.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
-#' @param env Environmental variables.
-#' @param show.p Significance threshold for pairwise PERMANOVA results.
-#' @param show.p.pairs Text filter for displayed pairwise PERMANOVA results.
-#' @param xylim Symmetric ordination-axis limits.
-#' @param rr.inc Numeric controls for PERMANOVA label spacing.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
+#' @param trt Grouping vector with one value per `spe` row.
+#' @param env Optional environmental data frame with one row per `spe` sample.
+#' @param show.p Numeric p-value threshold between 0 and 1.
+#' @param show.p.pairs Optional character vector of treatment pairs to display.
+#' @param xylim Numeric symmetric limit for both ordination axes.
+#' @param rr.inc Numeric PERMANOVA label-spacing increment.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
 #' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
 #' @return A ggplot object.
@@ -680,11 +692,12 @@ y_nmds_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '', 
 #' @title Draw a redundancy-analysis ordination
 #' @description Draws an RDA ordination.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
-#' @param env Environmental variables.
-#' @param env.condition Optional conditioning variables for partial ordination.
-#' @param show.arrow Whether or how environmental arrows are displayed.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
+#' @param trt Grouping vector with one value per `spe` row.
+#' @param env Environmental data frame with one row per `spe` sample.
+#' @param env.condition Optional environmental data frame used as conditioning
+#' variables in partial ordination.
+#' @param show.arrow Arrow type: `"biplot"` or `"envfit"`.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
 #' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
 #' @return A ggplot object.
@@ -727,11 +740,13 @@ y_rda_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('bipl
 #' @title Draw a canonical-correspondence ordination
 #' @description Draws a CCA ordination.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
-#' @param env Environmental variables.
-#' @param env.condition Optional conditioning variables for partial ordination.
-#' @param show.arrow Whether or how environmental arrows are displayed.
+#' @param spe Numeric community matrix with raw counts; samples are rows and taxa
+#' are columns.
+#' @param trt Grouping vector with one value per `spe` row.
+#' @param env Environmental data frame with one row per `spe` sample.
+#' @param env.condition Optional environmental data frame used as conditioning
+#' variables in partial ordination.
+#' @param show.arrow Arrow type: `"biplot"` or `"envfit"`.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
 #' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
 #' @return A ggplot object.
@@ -766,11 +781,12 @@ y_cca_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('bipl
 #' @title Draw a distance-based redundancy ordination
 #' @description Draws a db-RDA ordination.
 #'
-#' @param spe A community matrix with samples in rows.
-#' @param trt Treatment grouping vector.
-#' @param env Environmental variables.
-#' @param env.condition Optional conditioning variables for partial ordination.
-#' @param show.arrow Whether or how environmental arrows are displayed.
+#' @param spe Numeric community matrix; samples are rows and taxa are columns.
+#' @param trt Grouping vector with one value per `spe` row.
+#' @param env Environmental data frame with one row per `spe` sample.
+#' @param env.condition Optional environmental data frame used as conditioning
+#' variables in partial ordination.
+#' @param show.arrow Arrow type: `"biplot"` or `"envfit"`.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
 #' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
 #' @return A ggplot object.

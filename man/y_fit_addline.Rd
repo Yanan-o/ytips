@@ -20,29 +20,29 @@ y_fit_addline(
 )
 }
 \arguments{
-\item{plot}{Plot type or an existing ggplot object.}
+\item{plot}{An existing ggplot object to which the fitted line is added.}
 
 \item{fit}{A fitted model with one numeric predictor.}
 
-\item{cols}{Optional color values.}
+\item{cols}{Color value for the fitted line.}
 
-\item{size}{Line width.}
+\item{size}{Numeric line width.}
 
-\item{alpha}{Transparency.}
+\item{alpha}{Numeric transparency between 0 and 1.}
 
-\item{show.p}{Significance threshold used for display.}
+\item{show.p}{Numeric significance threshold between 0 and 1.}
 
-\item{lty.p}{Line type for non-significant fitted lines.}
+\item{lty.p}{Numeric ggplot2 line type for non-significant lines.}
 
-\item{show.se}{Whether to draw or add confidence bands.}
+\item{show.se}{Logical; \code{TRUE} draws a confidence band.}
 
-\item{txt}{Optional label text.}
+\item{txt}{Optional character label; \code{NULL} uses the significance mark.}
 
-\item{txt.cols}{Label color.}
+\item{txt.cols}{Color value for the label.}
 
-\item{txt.size}{Label size.}
+\item{txt.size}{Numeric label size.}
 
-\item{txt.position}{Label position.}
+\item{txt.position}{Optional numeric vector of length two for label x/y.}
 }
 \value{
 A ggplot object.

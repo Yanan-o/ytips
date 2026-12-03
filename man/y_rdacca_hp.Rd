@@ -14,17 +14,18 @@ y_rdacca_hp(
 )
 }
 \arguments{
-\item{spe}{A community matrix with samples in rows.}
+\item{spe}{Numeric community matrix; samples are rows and taxa are columns.}
 
-\item{env}{Environmental variables.}
+\item{env}{Environmental data frame with one row per \code{spe} sample.}
 
-\item{env.list}{Optional list defining groups of environmental variables.}
+\item{env.list}{Optional named list of integer/character column selections
+defining environmental-variable groups.}
 
-\item{method}{Ordination or grouping method.}
+\item{method}{Ordination method: \code{"RDA"}, \code{"dbRDA"}, or \code{"CCA"}.}
 
-\item{type}{Explained-variation metric.}
+\item{type}{Explained-variation metric: \code{"R2"} or \code{"adjR2"}.}
 
-\item{cols}{Optional color values.}
+\item{cols}{Optional vector of variable-group colors.}
 }
 \value{
 A list containing individual and grouped contributions.

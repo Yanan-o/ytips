@@ -7,9 +7,9 @@
 y_descdist(x, discrete = FALSE)
 }
 \arguments{
-\item{x}{Numeric vector of observed values.}
+\item{x}{Numeric vector with more than one distinct value.}
 
-\item{discrete}{Logical; whether \code{x} contains discrete counts.}
+\item{discrete}{Logical; \code{TRUE} treats \code{x} as discrete counts.}
 }
 \value{
 The distribution-diagnostic result.

@@ -17,21 +17,23 @@ y_beta_simper(
 )
 }
 \arguments{
-\item{spe}{A community matrix with samples in rows.}
+\item{spe}{Numeric community matrix; samples are rows and taxa are columns.}
 
-\item{trt}{Treatment grouping vector.}
+\item{trt}{Grouping vector with one value per \code{spe} row.}
 
-\item{pairs.id}{Optional sample-pair identifiers separated by \code{" vs "}.}
+\item{pairs.id}{Optional character vector of sample-pair IDs using
+\code{"sample1 vs sample2"}.}
 
-\item{cols}{Optional color values.}
+\item{cols}{Optional vector of bar colors.}
 
-\item{ylim}{Upper y-axis limit.}
+\item{ylim}{Numeric upper y-axis limit.}
 
-\item{show.contri}{Cumulative contribution retained before grouping Others.}
+\item{show.contri}{Numeric cumulative contribution retained before remaining
+taxa are pooled as \code{"Others"}.}
 
-\item{show.adonis}{Whether to add PERMANOVA results to the plot.}
+\item{show.adonis}{Logical; \code{TRUE} adds PERMANOVA results.}
 
-\item{show.p.pairs}{Text filter for displayed pairwise PERMANOVA results.}
+\item{show.p.pairs}{Optional character vector of treatment pairs to display.}
 
 \item{...}{Additional arguments passed to \code{\link[=yy_adonis_summary]{yy_adonis_summary()}} when
 \code{show.adonis = TRUE}, including \code{show.p} or \code{rr.inc}.}

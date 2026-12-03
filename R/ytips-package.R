@@ -58,9 +58,10 @@ yy_pkg_available <- function(pkg){
 #' @title Check and report missing packages
 #' @description Checks required packages and reports missing ones.
 #'
-#' @param pkg Package name or character vector of package names.
-#' @param install.hint Optional installation command.
-#' @param ask Whether to ask before installing.
+#' @param pkg Character package name or vector of package names.
+#' @param install.hint Optional character installation command.
+#' @param ask Logical; whether to ask before installing; `NULL` uses interactive
+#' detection.
 #' @return Invisibly returns `TRUE` when all packages are available.
 #' @keywords internal
 #'

@@ -10,9 +10,10 @@ y_fit_models_rank(fit, rank = "AICc", top = 10)
 \item{fit}{A fitted model accepted by \code{\link[MuMIn:dredge]{MuMIn::dredge()}}. Use
 \code{na.action = na.fail}.}
 
-\item{rank}{Ranking criterion, such as \code{"AICc"}, \code{"AIC"} or \code{"BIC"}.}
+\item{rank}{Ranking criterion name or function, such as \code{"AICc"}, \code{"AIC"}, or
+\code{"BIC"}.}
 
-\item{top}{Number of ranked subsets, excluding the full model.}
+\item{top}{Integer number of ranked subsets, excluding the full model.}
 }
 \value{
 A list with \code{best_fit} and \code{fit_rank}. \code{fit_rank} contains \code{rank},

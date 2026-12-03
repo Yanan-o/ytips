@@ -15,13 +15,15 @@ y_ps_filter(
 \arguments{
 \item{ps}{A phyloseq object.}
 
-\item{filter.n}{Keep the top N OTUs by total abundance when nonzero.}
+\item{filter.n}{Integer; keep the top \code{filter.n} OTUs by total abundance;
+\code{0} disables this filter.}
 
-\item{filter.r.abun}{Minimum mean relative abundance.}
+\item{filter.r.abun}{Numeric minimum mean relative abundance.}
 
-\item{filter.sample}{Minimum sample prevalence and minimum count.}
+\item{filter.sample}{Numeric vector of length two: minimum sample prevalence
+and minimum count.}
 
-\item{prune}{Whether to remove zero-variance taxa.}
+\item{prune}{Logical; \code{TRUE} removes zero-variance taxa.}
 }
 \value{
 A filtered phyloseq object.

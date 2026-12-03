@@ -16,19 +16,19 @@ y_nmds_plot(
 )
 }
 \arguments{
-\item{spe}{A community matrix with samples in rows.}
+\item{spe}{Numeric community matrix; samples are rows and taxa are columns.}
 
-\item{trt}{Treatment grouping vector.}
+\item{trt}{Grouping vector with one value per \code{spe} row.}
 
-\item{env}{Environmental variables.}
+\item{env}{Optional environmental data frame with one row per \code{spe} sample.}
 
-\item{show.p}{Significance threshold for pairwise PERMANOVA results.}
+\item{show.p}{Numeric p-value threshold between 0 and 1.}
 
-\item{show.p.pairs}{Text filter for displayed pairwise PERMANOVA results.}
+\item{show.p.pairs}{Optional character vector of treatment pairs to display.}
 
-\item{xylim}{Symmetric ordination-axis limits.}
+\item{xylim}{Numeric symmetric limit for both ordination axes.}
 
-\item{rr.inc}{Numeric controls for PERMANOVA label spacing.}
+\item{rr.inc}{Numeric PERMANOVA label-spacing increment.}
 
 \item{...}{Additional arguments passed to \code{\link[=yy_ord_plot]{yy_ord_plot()}}, including
 \code{cols}, \code{shape}, \code{n.mark}, \code{show.point}, or \code{show.density}.}

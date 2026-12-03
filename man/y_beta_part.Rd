@@ -7,11 +7,13 @@
 y_beta_part(spe, trt, pairs.id = NULL)
 }
 \arguments{
-\item{spe}{A community matrix with samples in rows.}
+\item{spe}{Numeric community matrix with raw abundances; samples are rows and
+taxa are columns.}
 
-\item{trt}{Treatment grouping vector.}
+\item{trt}{Grouping vector with one value per \code{spe} row.}
 
-\item{pairs.id}{Optional sample-pair identifiers separated by \code{" vs "}.}
+\item{pairs.id}{Optional character vector of sample-pair IDs using
+\code{"sample1 vs sample2"}.}
 }
 \value{
 A named list with \code{beta_part.res}, the pairwise diversity

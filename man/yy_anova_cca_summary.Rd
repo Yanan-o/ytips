@@ -7,7 +7,8 @@
 yy_anova_cca_summary(model.ord)
 }
 \arguments{
-\item{model.ord}{An ordination model returned by vegan.}
+\item{model.ord}{A constrained ordination model returned by vegan, such as
+\code{rda()} or \code{cca()}.}
 }
 \value{
 A list containing formatted test labels and arrow colors.

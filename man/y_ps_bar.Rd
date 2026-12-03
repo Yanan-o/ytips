@@ -21,25 +21,28 @@ y_ps_bar(
 \arguments{
 \item{ps}{A phyloseq object.}
 
-\item{trt}{Treatment grouping vector.}
+\item{trt}{Character name of the treatment column in sample data; \code{""} uses
+the first sample-data column.}
 
-\item{group}{Grouping variable, column name, or grouping table.}
+\item{group}{Character name of a taxonomy column used to group taxa.}
 
-\item{method}{Ordination or grouping method.}
+\item{method}{Abundance metric: \code{"abun"}, \code{"r.abun"}, or \code{"rich"}.}
 
-\item{cols}{Optional color values.}
+\item{cols}{Optional vector of group colors.}
 
-\item{max.group}{Maximum number of retained groups.}
+\item{max.group}{Integer maximum number of retained groups.}
 
-\item{rank.by}{Reference treatment used to rank groups.}
+\item{rank.by}{Character treatment name used to rank groups.}
 
-\item{rank}{Whether to rank taxa or groups.}
+\item{rank}{Logical; \code{TRUE} orders groups by abundance.}
 
-\item{pairwise}{Whether to perform all pairwise comparisons.}
+\item{pairwise}{Logical; \code{TRUE} performs all pairwise comparisons.}
 
-\item{p.adjust}{P-value adjustment method.}
+\item{p.adjust}{P-value adjustment method passed to emmeans; \code{"default"}
+selects \code{"tukey"} for pairwise comparisons and \code{"dunnett"} otherwise.}
 
-\item{fit.m}{Model expression used to test group differences.}
+\item{fit.m}{Character model expression using \code{y} and \code{x}, for example
+\code{"lmer(y ~ x + (1|block), data = .x)"}.}
 }
 \value{
 A ggplot object.

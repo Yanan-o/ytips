@@ -7,9 +7,10 @@
 onedrive(x, contents = FALSE)
 }
 \arguments{
-\item{x}{File or folder name, or a path suffix using \code{/}.}
+\item{x}{Single character file/folder name or path suffix using \code{/}.}
 
-\item{contents}{Whether matching folders return their first-level contents.}
+\item{contents}{Logical; \code{TRUE} returns first-level contents for matching
+folders.}
 }
 \value{
 All matching paths, or folder contents when \code{contents = TRUE}.

@@ -22,35 +22,35 @@ y_fit_linesplot(
 )
 }
 \arguments{
-\item{fit.list}{A fitted model, or named list of models, each with one
-numeric predictor.}
+\item{fit.list}{A fitted model with one numeric predictor, or a named list of
+such models.}
 
-\item{fig.name}{Optional data frame: input labels in column 1 and display
-labels in column 2.}
+\item{fig.name}{Optional two-column data frame mapping input labels to display
+labels.}
 
-\item{cols}{Optional color values.}
+\item{cols}{Optional vector of color values.}
 
-\item{point.size}{Point size.}
+\item{point.size}{Numeric point size.}
 
-\item{line.size}{Line width.}
+\item{line.size}{Numeric line width.}
 
-\item{point.alpha}{Point transparency.}
+\item{point.alpha}{Numeric point transparency between 0 and 1.}
 
-\item{line.alpha}{Line transparency.}
+\item{line.alpha}{Numeric line transparency between 0 and 1.}
 
-\item{ylim}{Optional y-axis limits.}
+\item{ylim}{Optional numeric vector of length two for the y-axis limits.}
 
-\item{show.p}{Significance threshold used for display.}
+\item{show.p}{Numeric significance threshold between 0 and 1.}
 
-\item{show.p.lty}{Line type for non-significant fitted lines.}
+\item{show.p.lty}{Numeric ggplot2 line type for non-significant lines.}
 
-\item{show.se}{Whether to draw or add confidence bands.}
+\item{show.se}{Logical; \code{TRUE} draws confidence bands.}
 
-\item{show.smooth}{Whether to add a smoothed fitted line.}
+\item{show.smooth}{Logical; \code{TRUE} adds a smoothed line.}
 
-\item{rr.loc}{Optional label position.}
+\item{rr.loc}{Optional numeric vector of length two giving label x/y position.}
 
-\item{rr.inc}{Numeric controls for label spacing.}
+\item{rr.inc}{Numeric vector of length two controlling label spacing.}
 }
 \value{
 A ggplot object.

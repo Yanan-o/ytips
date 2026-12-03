@@ -19,21 +19,22 @@ y_psem_step(
 \arguments{
 \item{psem.res}{A result returned by \code{\link[=y_psem_boot]{y_psem_boot()}}.}
 
-\item{id}{Identifiers of the paths to remove.}
+\item{id}{Optional integer vector of path IDs to remove.}
 
-\item{vars}{Variable names whose paths should be removed.}
+\item{vars}{Optional character vector of variables whose paths are removed.}
 
-\item{step.n}{Maximum number of highest-p-value paths to remove.}
+\item{step.n}{Optional integer maximum number of high-p-value paths to remove.}
 
-\item{step.p}{Prune paths until all p-values are below this threshold.}
+\item{step.p}{Optional numeric p-value threshold; paths are removed until all
+p-values are below it.}
 
-\item{corr.p}{Prune correlations above this p-value threshold.}
+\item{corr.p}{Optional numeric p-value threshold for pruning correlations.}
 
-\item{nrep}{Number of bootstrap replicates; zero disables bootstrapping.}
+\item{nrep}{Integer number of bootstrap replicates; \code{0} disables bootstrapping.}
 
-\item{show.p}{Significance threshold used for display.}
+\item{show.p}{Numeric p-value threshold between 0 and 1.}
 
-\item{show.est}{Effect size to plot: standardized or unstandardized.}
+\item{show.est}{Effect size type: \code{"std"} or \code{"ustd"}.}
 }
 \value{
 The pruned piecewiseSEM result, invisibly.

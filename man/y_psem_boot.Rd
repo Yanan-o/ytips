@@ -16,15 +16,16 @@ y_psem_boot(
 \arguments{
 \item{sem.formula}{A formula or a list returned by \code{\link[=y_psem_formula]{y_psem_formula()}}.}
 
-\item{sem.data}{Data used to fit the SEM.}
+\item{sem.data}{Data frame used to fit the SEM.}
 
-\item{nrep}{Number of bootstrap replicates; zero disables bootstrapping.}
+\item{nrep}{Integer number of bootstrap replicates; \code{0} disables bootstrapping.}
 
-\item{show.p}{Significance threshold used for display.}
+\item{show.p}{Numeric p-value threshold between 0 and 1.}
 
-\item{show.est}{Effect size to plot: standardized or unstandardized.}
+\item{show.est}{Effect size type: \code{"std"} or \code{"ustd"}.}
 
-\item{output}{Output mode; see the function description.}
+\item{output}{\code{"sem.fit"} returns the fitted SEM; another value returns a list
+containing the formula, data, results, and plot.}
 }
 \value{
 A piecewiseSEM fit or a list containing fit results and plot data.

@@ -10,7 +10,7 @@ y_fit_msetable(fit, digits = 2, show = c("est", "mse"))
 \item{fit}{A fitted model accepted by \code{\link[=y_fit_summary]{y_fit_summary()}}. \code{show = "mse"}
 requires one categorical predictor.}
 
-\item{digits}{Number of decimal places.}
+\item{digits}{Integer number of decimal places.}
 
 \item{show}{\code{"est"} displays coefficient estimates with significance marks;
 \code{"mse"} displays observed group means and standard errors.}

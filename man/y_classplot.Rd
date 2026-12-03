@@ -6,33 +6,34 @@
 \usage{
 y_classplot(
   df,
-  plot = c("box", "bar", "vio", "viobox", "line", "linebox"),
+  plot = c("box", "vio", "viobox", "line", "linebox"),
   cols = NULL,
   fig.name = NULL,
-  error.bar = c("sd", "se"),
+  error.bar = c("se", "sd"),
   hline = FALSE,
   vline = FALSE,
   point.size = 1.5
 )
 }
 \arguments{
-\item{df}{Data frame whose first two columns are the response and grouping
-variable; an optional third column defines colors.}
+\item{df}{Data frame; column 1 is the numeric response, column 2 is the
+grouping variable, and an optional column 3 supplies colors.}
 
-\item{plot}{Plot type.}
+\item{plot}{Plot type: \code{"box"}, \code{"vio"}, \code{"viobox"}, \code{"line"}, or \code{"linebox"}.}
 
-\item{cols}{Optional color values.}
+\item{cols}{Optional vector of color values.}
 
-\item{fig.name}{Optional data frame: input labels in column 1 and display
-labels in column 2.}
+\item{fig.name}{Optional two-column data frame mapping input labels to display
+labels.}
 
-\item{error.bar}{Error bars to use: standard deviation or standard error.}
+\item{error.bar}{Error-bar type: \code{"sd"} or \code{"se"}.}
 
-\item{hline}{Optional horizontal reference line or "ck" .}
+\item{hline}{Optional horizontal-reference value; \code{"ck"} uses the first
+group value and \code{FALSE} omits the line.}
 
-\item{vline}{Optional vertical reference line.}
+\item{vline}{Optional numeric vertical-reference value; \code{FALSE} omits the line.}
 
-\item{point.size}{Point size.}
+\item{point.size}{Numeric point size.}
 }
 \value{
 A ggplot object.

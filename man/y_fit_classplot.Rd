@@ -17,21 +17,24 @@ y_fit_classplot(
 )
 }
 \arguments{
-\item{fit}{A fitted model with exactly one categorical predictor.}
+\item{fit}{A fitted model with one response and one categorical predictor.}
 
-\item{plot}{Plot type or an existing ggplot object.}
+\item{plot}{Plot type passed to \code{\link[=y_classplot]{y_classplot()}}: \code{"box"}, \code{"vio"}, \code{"viobox"},
+\code{"line"}, or \code{"linebox"}.}
 
-\item{pairwise}{Whether to perform all pairwise comparisons.}
+\item{pairwise}{Logical; \code{TRUE} compares all pairs and \code{FALSE} compares each
+group with the control.}
 
-\item{p.adjust}{P-value adjustment method.}
+\item{p.adjust}{P-value adjustment method supported by emmeans; \code{"default"}
+selects \code{"tukey"} for pairwise comparisons and \code{"dunnett"} otherwise.}
 
-\item{group}{Grouping variable, column name, or grouping table.}
+\item{group}{Optional character column name or two-column mapping table.}
 
-\item{ylim}{Optional y-axis limits.}
+\item{ylim}{Optional numeric vector of length two for the y-axis limits.}
 
-\item{hline}{Whether to add a horizontal guide below the observed points.}
+\item{hline}{Logical; \code{TRUE} adds a guide below the observed points.}
 
-\item{rr.inc}{Numeric controls for label spacing.}
+\item{rr.inc}{Numeric vector of length two controlling label spacing.}
 
 \item{...}{Additional arguments passed to \code{\link[=y_classplot]{y_classplot()}}, including \code{cols},
 \code{fig.name}, \code{error.bar}, \code{vline}, or \code{point.size}.}

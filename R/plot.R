@@ -2,24 +2,25 @@
 #' @description Plots a numeric response by groups for box, bar, violin, line
 #' and combined group plots.
 #'
-#' @param df Data frame whose first two columns are the response and grouping
-#' variable; an optional third column defines colors.
-#' @param plot Plot type.
-#' @param cols Optional color values.
-#' @param fig.name Optional data frame: input labels in column 1 and display
-#' labels in column 2.
-#' @param error.bar Error bars to use: standard deviation or standard error.
-#' @param hline Optional horizontal reference line or "ck" .
-#' @param vline Optional vertical reference line.
-#' @param point.size Point size.
+#' @param df Data frame; column 1 is the numeric response, column 2 is the
+#' grouping variable, and an optional column 3 supplies colors.
+#' @param plot Plot type: `"box"`, `"vio"`, `"viobox"`, `"line"`, or `"linebox"`.
+#' @param cols Optional vector of color values.
+#' @param fig.name Optional two-column data frame mapping input labels to display
+#' labels.
+#' @param error.bar Error-bar type: `"sd"` or `"se"`.
+#' @param hline Optional horizontal-reference value; `"ck"` uses the first
+#' group value and `FALSE` omits the line.
+#' @param vline Optional numeric vertical-reference value; `FALSE` omits the line.
+#' @param point.size Numeric point size.
 #' @return A ggplot object.
 #'
 #' @family fit-plot
 #' @export
 #'
 
-y_classplot <- function(df, plot = c('box', 'bar', 'vio', 'viobox', 'line', 'linebox'), cols = NULL,
-                        fig.name = NULL, error.bar = c('sd', 'se'), hline = FALSE, vline = FALSE, point.size = 1.5){
+y_classplot <- function(df, plot = c('box', 'vio', 'viobox', 'line', 'linebox'), cols = NULL,
+                        fig.name = NULL, error.bar = c('se', 'sd'), hline = FALSE, vline = FALSE, point.size = 1.5){
     # df must be y, x, group
     if(plot[1] == 'vio'){yy_check_pkg("ggbeeswarm")}; if(plot[1] == 'viobox'){yy_check_pkg("ggdist")}
 
@@ -28,16 +29,14 @@ y_classplot <- function(df, plot = c('box', 'bar', 'vio', 'viobox', 'line', 'lin
     if(!('group' %in% names(df))){"NA" -> df$group}; df %>% mutate(group = factor(group, levels = unique(group))) -> df;
     if(is.null(cols)){color_y(n = length(unique(df$group))) -> cols}; df %>% mutate(x = factor(x, levels = unique(x))) -> df;
     df %>% group_by(x, group) %>% reframe(median = median(y), sd = stats::sd(y), se = sd/sqrt(length(y)), y = mean(y)) -> df_m
-    if(error.bar[1] == 'se'){df_m$se -> df_m$sd; df_m$se -> df_m$sd} ; ggplot(data = df, aes(x = x, y = y)) -> p
+    if(error.bar[1] == 'se'){df_m$se -> df_m$error} else{df_m$sd -> df$error} ; ggplot(data = df, aes(x = x, y = y)) -> p
 
     if(plot[1] == 'box'){ p + geom_boxplot(aes(fill = group), color = 'black', alpha = .2, width = .4, outlier.size = 1, outlier.shape = 19) -> p}
     if(plot[1] == 'boxx'){ p + geom_boxplot(aes(fill = group, color = group), alpha = .2, width = .4, outlier.size = 1, outlier.shape = 19) -> p}
-    if(plot[1] == 'bar'){ p + geom_col(data = df_m, aes(fill = group), width = .7, position = position_dodge(width = .8)) +
-      geom_errorbar(data = df_m, aes(ymin = y-sd, ymax = y+sd, color = group), width = .3, size = 1, position = position_dodge(width = .8)) -> p}
     if(plot[1] == 'vio'){ p + geom_violin(aes(fill = group), color = NA, alpha = .2) +
        ggbeeswarm::geom_quasirandom(aes(color = group), width = .32, pch = 19, size = point.size, alpha = .5) +
        geom_point(data = df_m, aes(color = group), pch = 19, size = 2.8) +
-        geom_errorbar(data = df_m, aes(ymin = y-sd, ymax = y+sd, color = group), width = 0, size = 1) -> p}
+       geom_errorbar(data = df_m, aes(ymin = y-error, ymax = y+error, color = group), width = 0, linewidth = 1) -> p}
     if(plot[1] == 'viobox'){ p +
        geom_boxplot(aes(fill = group, color = group), alpha = .2, width = .2, outlier.shape = 16, position = position_nudge(x = -.18, y = 0)) +
        ggdist::stat_halfeye(aes(fill = group), adjust = .7, width = .35, .width = 0, alpha = .2, justification = -.18, point_colour = NA) +
@@ -45,13 +44,13 @@ y_classplot <- function(df, plot = c('box', 'bar', 'vio', 'viobox', 'line', 'lin
     if(plot[1] == 'line'){ p +
        geom_line(data = df_m, aes(group = group, color = group), linewidth = .5, position = position_dodge(width = .5)) +
        geom_point(data = df_m, aes(color = group), pch = 19, size = 1.5, position = position_dodge(width = .5)) +
-       geom_errorbar(data = df_m, aes(ymin = y-sd, ymax = y+sd, color = group), width = 0, size = .5, position = position_dodge(width = .5)) -> p}
+       geom_errorbar(data = df_m, aes(ymin = y-error, ymax = y+error, color = group), width = 0, linewidth = .5, position = position_dodge(width = .5)) -> p}
     if(plot[1] == 'linebox'){ p +
        geom_line(data = df_m, aes(y = median, group = group, color = group), linewidth = .5, position = position_dodge(width = .5)) +
        geom_boxplot(aes(fill = group, color = group), alpha = .2, width = .39, outlier.size = 1, outlier.shape = 19, position = position_dodge(width = .5)) -> p}
 
     if(hline == 'ck'){ifelse(grepl(plot[1], 'box'), df_m$median[1], df_m$y[1]) ->  hline };
-    if(!isFALSE(hline)){p + geom_hline(yintercept = hline, lty = 2, size = .3) -> p}; if(!isFALSE(vline)){p + geom_vline(xintercept = vline, lty = 2, size =.3) -> p}
+    if(!isFALSE(hline)){p + geom_hline(yintercept = hline, lty = 2, linewidth = .3) -> p}; if(!isFALSE(vline)){p + geom_vline(xintercept = vline, lty = 2, linewidth =.3) -> p}
     p + labs(x = '', y = name_y) + scale_fill_manual(values = cols) + scale_color_manual(values = cols) +
       theme_y() + theme(axis.text.x = element_text(angle = 45, hjust = 1)) %>% return()
     }
@@ -61,14 +60,17 @@ y_classplot <- function(df, plot = c('box', 'bar', 'vio', 'viobox', 'line', 'lin
 #' @title Plot fitted-model predictions by group
 #' @description Plots fitted-model predictions by group.
 #'
-#' @param fit A fitted model with exactly one categorical predictor.
-#' @param plot Plot type or an existing ggplot object.
-#' @param pairwise Whether to perform all pairwise comparisons.
-#' @param p.adjust P-value adjustment method.
-#' @param group Grouping variable, column name, or grouping table.
-#' @param ylim Optional y-axis limits.
-#' @param hline Whether to add a horizontal guide below the observed points.
-#' @param rr.inc Numeric controls for label spacing.
+#' @param fit A fitted model with one response and one categorical predictor.
+#' @param plot Plot type passed to [y_classplot()]: `"box"`, `"vio"`, `"viobox"`,
+#' `"line"`, or `"linebox"`.
+#' @param pairwise Logical; `TRUE` compares all pairs and `FALSE` compares each
+#' group with the control.
+#' @param p.adjust P-value adjustment method supported by emmeans; `"default"`
+#' selects `"tukey"` for pairwise comparisons and `"dunnett"` otherwise.
+#' @param group Optional character column name or two-column mapping table.
+#' @param ylim Optional numeric vector of length two for the y-axis limits.
+#' @param hline Logical; `TRUE` adds a guide below the observed points.
+#' @param rr.inc Numeric vector of length two controlling label spacing.
 #' @param ... Additional arguments passed to [y_classplot()], including `cols`,
 #' `fig.name`, `error.bar`, `vline`, or `point.size`.
 #' @return A ggplot object.
@@ -130,22 +132,22 @@ y_fit_classplot <- function(fit, plot = 'box', pairwise = TRUE, p.adjust = 'defa
 #' @title Plot fitted lines and confidence bands
 #' @description Plots one or more fitted lines.
 #'
-#' @param fit.list A fitted model, or named list of models, each with one
-#' numeric predictor.
-#' @param fig.name Optional data frame: input labels in column 1 and display
-#' labels in column 2.
-#' @param cols Optional color values.
-#' @param point.size Point size.
-#' @param line.size Line width.
-#' @param point.alpha Point transparency.
-#' @param line.alpha Line transparency.
-#' @param ylim Optional y-axis limits.
-#' @param show.p Significance threshold used for display.
-#' @param show.p.lty Line type for non-significant fitted lines.
-#' @param show.se Whether to draw or add confidence bands.
-#' @param show.smooth Whether to add a smoothed fitted line.
-#' @param rr.loc Optional label position.
-#' @param rr.inc Numeric controls for label spacing.
+#' @param fit.list A fitted model with one numeric predictor, or a named list of
+#' such models.
+#' @param fig.name Optional two-column data frame mapping input labels to display
+#' labels.
+#' @param cols Optional vector of color values.
+#' @param point.size Numeric point size.
+#' @param line.size Numeric line width.
+#' @param point.alpha Numeric point transparency between 0 and 1.
+#' @param line.alpha Numeric line transparency between 0 and 1.
+#' @param ylim Optional numeric vector of length two for the y-axis limits.
+#' @param show.p Numeric significance threshold between 0 and 1.
+#' @param show.p.lty Numeric ggplot2 line type for non-significant lines.
+#' @param show.se Logical; `TRUE` draws confidence bands.
+#' @param show.smooth Logical; `TRUE` adds a smoothed line.
+#' @param rr.loc Optional numeric vector of length two giving label x/y position.
+#' @param rr.inc Numeric vector of length two controlling label spacing.
 #' @return A ggplot object.
 #'
 #' @family fit-plot
@@ -186,12 +188,12 @@ y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size =
     df_txt0 %>% mutate(linetype = ifelse(P<show.p, 1, show.p.lty), yposition = rr.loc[2]-rr.inc[1]*c(0:(nrow(.)-1)+rr.inc[2])*(ymax-ymin), xposition = rr.loc[1]) -> df_txt
 
     ggplot() + geom_point(data = df_fit, aes(x = x, y = y, color = line), pch = 19, alpha = point.alpha, size = point.size) +
-      geom_line(data = df_pre, aes(x = x, y = ypre, color = line, lty = line),  size = line.size, alpha = line.alpha) +
+      geom_line(data = df_pre, aes(x = x, y = ypre, color = line, lty = line),  linewidth = line.size, alpha = line.alpha) +
       geom_text(data = df_txt, aes(x = xposition, y = yposition, color = line, label = txt), hjust = "left", parse = TRUE, alpha = line.alpha, size = 2.8, show.legend = FALSE) +
       scale_color_manual("Group", values = cols) + scale_linetype_manual(values = df_txt[,"linetype"], guide = "none") + labs(x = fig_name[[2]], y = fig_name[[1]]) -> p
 
     if(length(fit.list) == 1){p + geom_text(data = df_txt, aes(x = xposition, y = yposition, label = txt), hjust = "left", parse = TRUE,  size = 2.8, show.legend = FALSE) -> p}
-    if(show.smooth){p + geom_smooth(data = df_fit, aes(x = x, y = y, color = line, fill = line), size = .5, alpha = .1, lty = 1, se = show.se) + scale_fill_manual("Group", values = cols) -> p}
+    if(show.smooth){p + geom_smooth(data = df_fit, aes(x = x, y = y, color = line, fill = line), linewidth = .5, alpha = .1, lty = 1, se = show.se) + scale_fill_manual("Group", values = cols) -> p}
     if(show.se){p + geom_ribbon(data = df_pre, aes(x = x, ymin = ypre.Q2.5, ymax = ypre.Q97.5, fill = line), alpha = .1) + scale_fill_manual("Group", values = cols) -> p}
     p +  theme_y() + ylim(ymin, ymax) %>% return()
   }
@@ -201,18 +203,18 @@ y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size =
 #' @title Add a fitted line to an existing plot
 #' @description Adds a fitted curve to an existing ggplot.
 #'
-#' @param plot Plot type or an existing ggplot object.
+#' @param plot An existing ggplot object to which the fitted line is added.
 #' @param fit A fitted model with one numeric predictor.
-#' @param cols Optional color values.
-#' @param size Line width.
-#' @param alpha Transparency.
-#' @param show.p Significance threshold used for display.
-#' @param lty.p Line type for non-significant fitted lines.
-#' @param show.se Whether to draw or add confidence bands.
-#' @param txt Optional label text.
-#' @param txt.cols Label color.
-#' @param txt.size Label size.
-#' @param txt.position Label position.
+#' @param cols Color value for the fitted line.
+#' @param size Numeric line width.
+#' @param alpha Numeric transparency between 0 and 1.
+#' @param show.p Numeric significance threshold between 0 and 1.
+#' @param lty.p Numeric ggplot2 line type for non-significant lines.
+#' @param show.se Logical; `TRUE` draws a confidence band.
+#' @param txt Optional character label; `NULL` uses the significance mark.
+#' @param txt.cols Color value for the label.
+#' @param txt.size Numeric label size.
+#' @param txt.position Optional numeric vector of length two for label x/y.
 #' @return A ggplot object.
 #'
 #' @family fit-plot
@@ -230,7 +232,7 @@ y_fit_addline <- function(plot, fit, cols = '#FF0000', size = 1, alpha = 1, show
     if(is.null(txt.position)){c(max(df_pre$x), y = ifelse(txt0$Estimate > 0, max(df_pre$ypre), min(df_pre$ypre))) -> txt.position}
     if(show.se){plot + geom_ribbon(data = df_pre, aes(x = x, ymin = ypre.Q2.5, ymax = ypre.Q97.5), fill = cols, alpha = .1) -> plot}
 
-    plot + geom_line(data = df_pre, aes(x = x, y = ypre),  color = cols, size = size, alpha = alpha, lty = if_else(txt0$p < show.p, 1, lty.p)) +
+    plot + geom_line(data = df_pre, aes(x = x, y = ypre),  color = cols, linewidth = size, alpha = alpha, lty = if_else(txt0$p < show.p, 1, lty.p)) +
         annotate("text", x = txt.position[1], y = txt.position[2], label = txt, size = txt.size, color = txt.cols, alpha = alpha) %>% return()
   }
 
@@ -240,10 +242,10 @@ y_fit_addline <- function(plot, fit, cols = '#FF0000', size = 1, alpha = 1, show
 #' @description Evaluates a fitted model over two numeric predictors.
 #'
 #' @param fit A fitted model with one response and exactly two numeric predictors.
-#' @param fig.name Optional data frame: input labels in column 1 and display
-#' labels in column 2.
-#' @param fill.lim Optional limits for the fill scale.
-#' @param cols Optional color values.
+#' @param fig.name Optional two-column data frame mapping input labels to display
+#' labels.
+#' @param fill.lim Optional numeric vector of length two for fill-scale limits.
+#' @param cols Character vector of three colors for low, middle, and high values.
 #' @return A named list containing the two-predictor surface plot (`xxp`)
 #' and the combined partial plots (`partial.p`).
 #'
@@ -370,16 +372,16 @@ y_fit_decomposition_plot <- function(fit, y1 = "", y2 = "", name.yy = c(y1, y2))
 #' @title Draw a correlation bubble plot
 #' @description Draws a correlation bubble matrix.
 #'
-#' @param df Data frame with x labels, y labels, correlations, and optional
-#' significance labels.
-#' @param fill.lim Optional limits for correlation colors.
-#' @param point.size Bubble-size multiplier.
+#' @param df Data frame with `name_x`, `name_y`, and numeric `value` columns,
+#' plus an optional `p.sig` label column.
+#' @param fill.lim Optional numeric vector of length two for correlation colors.
+#' @param point.size Positive numeric bubble-size multiplier.
 #' @param fig.name Optional two-column data frame: input labels in column 1 and
 #' display labels in column 2. Applies to both axes.
 #' @param legend.title Character string used as the legend title.
-#' @param base.size Base text size.
+#' @param base.size Positive numeric base text size.
 #' @param legend.direction Legend direction, `"v"` or `"h"`.
-#' @param cols Colors for low, middle, and high correlations.
+#' @param cols Character vector of three colors for low, middle, and high values.
 #' @return A ggplot object.
 #'
 #' @examples
