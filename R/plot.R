@@ -1,5 +1,60 @@
+
+#' @title Plot fitted-model coefficients
+#' @description Plots fixed-effect estimates and confidence intervals, with
+#' optional residual diagnostics and random-forest variable importance.
+#'
+#' @param fit A fitted model accepted by [y_fit_summary()].
+#' @param fig.name Optional two-column data frame mapping input labels in column
+#' 1 to display labels in column 2.
+#' @param show.random.forest Logical; `TRUE` adds random-forest importance.
+#' @param rr.loc Numeric vector of length two giving panel-relative x/y label
+#' coordinates.
+#' @param rr.inc Numeric panel-relative label-spacing increment.
+#' @param diagnostics Logical; `TRUE` draws model residual diagnostics.
+#' @return A ggplot object.
+#'
+#' @family fit-summary
+#' @export
+#'
+
+y_fit_estplot <- function(fit, fig.name = NULL, show.random.forest = FALSE,
+                          rr.loc = c(.02, .98), rr.inc = .1, diagnostics = TRUE){
+
+  if(diagnostics){yy_check_pkg("DHARMa")}
+  if(show.random.forest){yy_check_random_forest_dependencies()}
+  if(isTRUE(diagnostics)){DHARMa::simulateResiduals(fittedModel = fit, n = 300) %>% plot()}
+  # Model-fit plot; black points should follow the red line.
+
+  y_fit_summary(fit) -> fit.res
+  fit.res$df -> df; fit.res$Est.txt -> Est.txt; fit.res$rr.txt -> rr.txt
+
+  Est.txt %>% mutate(p.color = ifelse(p < .05, "red", "grey58")) -> df.p
+
+  max(df.p$Q97.5) + .1*(max(df.p$Q97.5) - min(df.p$Q2.5)) -> max.x; ifelse(max.x < .1, .1, max.x) -> max.x
+  min(df.p$Q2.5) - .35*(max(df.p$Q97.5) - min(df.p$Q2.5)) -> min.x; ifelse(min.x > .1, -.1, min.x) -> min.x
+  if(!is.null(fig.name)){fig.name[match(df.p$x, fig.name[,1]), 2] -> df.p$x}; factor(df.p$x, levels = rev(df.p$x)) -> df.p$x
+
+  ggplot(df.p, aes(y = x, x = Estimate)) +
+    geom_vline(xintercept = 0, linetype = "dotted", linewidth = .5) +
+    geom_pointrange(aes(xmin = Q2.5, xmax = Q97.5), size = .5, color = df.p$p.color, pch = 15) +
+    theme_y() + theme(axis.text.y = element_text(size = 9)) + xlim(min.x, max.x) + labs(x = "Effect size (Estimate)", y = "") +
+    scale_y_discrete(expand = expansion(mult = c(.2, .2))) -> p; y_add_labels(p, rr.txt$rr.txt, rr.loc, rr.inc) -> p
+
+  if(show.random.forest){
+    y_random_forest_plot(y = fit.res$name_y, x = fit.res$name_x, df = df, sort = FALSE, output = 'all') -> RF.res
+    RF.res$RF.result %>% select(x = name_x, X.IncMSE) %>% merge(df.p, ., by = "x", sort = F, all.x = T) %>%
+      mutate(X.IncMSE2 = X.IncMSE/max(X.IncMSE)*max.x) -> df.p.RF
+    p + geom_rect(data = df.p.RF, aes(ymin = as.numeric(x) -.4, ymax = as.numeric(x) +.4, xmin = min.x, xmax = X.IncMSE2), fill = "grey", alpha = .2) +
+        annotate('text', x = min.x, y = 0, hjust = "left", vjust = -.8, parse = F, size = 2.5,
+                 label = paste0('In.MSE (%): 0 - ', formatC(max(df.p.RF$X.IncMSE), format = "f", digits = 1))) -> p
+  }
+  return(p)
+}
+
+
+
 #' @title Plot a numeric response by groups
-#' @description Plots a numeric response by groups for box, bar, violin, line
+#' @description Plots a numeric response by groups for box, violin, line
 #' and combined group plots.
 #'
 #' @param df Data frame; column 1 is the numeric response, column 2 is the
@@ -13,14 +68,16 @@
 #' group value and `FALSE` omits the line.
 #' @param vline Optional numeric vertical-reference value; `FALSE` omits the line.
 #' @param point.size Numeric point size.
+#' @param line.width Numeric line width.
 #' @return A ggplot object.
 #'
 #' @family fit-plot
 #' @export
 #'
 
-y_classplot <- function(df, plot = c('box', 'vio', 'viobox', 'line', 'linebox'), cols = NULL,
-                        fig.name = NULL, error.bar = c('se', 'sd'), hline = FALSE, vline = FALSE, point.size = 1.5){
+y_classplot <- function(df, plot = c('box', 'vio', 'viobox', 'line', 'linebox'), cols = NULL, fig.name = NULL,
+                        error.bar = c('se', 'sd'), hline = FALSE, vline = FALSE, point.size = 1.5, line.width = .5,
+                        legend.title = 'Group'){
     # df must be y, x, group
     if(plot[1] == 'vio'){yy_check_pkg("ggbeeswarm")}; if(plot[1] == 'viobox'){yy_check_pkg("ggdist")}
 
@@ -31,8 +88,8 @@ y_classplot <- function(df, plot = c('box', 'vio', 'viobox', 'line', 'linebox'),
     df %>% group_by(x, group) %>% reframe(median = median(y), sd = stats::sd(y), se = sd/sqrt(length(y)), y = mean(y)) -> df_m
     if(error.bar[1] == 'se'){df_m$se -> df_m$error} else{df_m$sd -> df$error} ; ggplot(data = df, aes(x = x, y = y)) -> p
 
-    if(plot[1] == 'box'){ p + geom_boxplot(aes(fill = group), color = 'black', alpha = .2, width = .4, outlier.size = 1, outlier.shape = 19) -> p}
-    if(plot[1] == 'boxx'){ p + geom_boxplot(aes(fill = group, color = group), alpha = .2, width = .4, outlier.size = 1, outlier.shape = 19) -> p}
+    if(plot[1] == 'boxx'){ p + geom_boxplot(aes(fill = group), color = 'black', alpha = .2, width = .4, outlier.size = 1, outlier.shape = 19) -> p}
+    if(plot[1] == 'box'){ p + geom_boxplot(aes(fill = group, color = group), alpha = .2, width = .4, outlier.size = 1, outlier.shape = 19) -> p}
     if(plot[1] == 'vio'){ p + geom_violin(aes(fill = group), color = NA, alpha = .2) +
        ggbeeswarm::geom_quasirandom(aes(color = group), width = .32, pch = 19, size = point.size, alpha = .5) +
        geom_point(data = df_m, aes(color = group), pch = 19, size = 2.8) +
@@ -42,16 +99,16 @@ y_classplot <- function(df, plot = c('box', 'vio', 'viobox', 'line', 'linebox'),
        ggdist::stat_halfeye(aes(fill = group), adjust = .7, width = .35, .width = 0, alpha = .2, justification = -.18, point_colour = NA) +
        geom_jitter(aes(color = group), size = point.size/2, width = .03, alpha = .5) -> p}
     if(plot[1] == 'line'){ p +
-       geom_line(data = df_m, aes(group = group, color = group), linewidth = .5, position = position_dodge(width = .5)) +
-       geom_point(data = df_m, aes(color = group), pch = 19, size = 1.5, position = position_dodge(width = .5)) +
-       geom_errorbar(data = df_m, aes(ymin = y-error, ymax = y+error, color = group), width = 0, linewidth = .5, position = position_dodge(width = .5)) -> p}
+       geom_line(data = df_m, aes(group = group, color = group), linewidth = line.width, position = position_dodge(width = .5)) +
+       geom_point(data = df_m, aes(color = group), pch = 19, size = point.size, position = position_dodge(width = .5)) +
+       geom_errorbar(data = df_m, aes(ymin = y-error, ymax = y+error, color = group), width = 0, linewidth = line.width, position = position_dodge(width = .5)) -> p}
     if(plot[1] == 'linebox'){ p +
-       geom_line(data = df_m, aes(y = median, group = group, color = group), linewidth = .5, position = position_dodge(width = .5)) +
+       geom_line(data = df_m, aes(y = median, group = group, color = group), linewidth = line.width, position = position_dodge(width = .5)) +
        geom_boxplot(aes(fill = group, color = group), alpha = .2, width = .39, outlier.size = 1, outlier.shape = 19, position = position_dodge(width = .5)) -> p}
 
     if(hline == 'ck'){ifelse(grepl(plot[1], 'box'), df_m$median[1], df_m$y[1]) ->  hline };
     if(!isFALSE(hline)){p + geom_hline(yintercept = hline, lty = 2, linewidth = .3) -> p}; if(!isFALSE(vline)){p + geom_vline(xintercept = vline, lty = 2, linewidth =.3) -> p}
-    p + labs(x = '', y = name_y) + scale_fill_manual(values = cols) + scale_color_manual(values = cols) +
+    p + labs(x = '', y = name_y) + scale_fill_manual(legend.title, values = cols) + scale_color_manual(legend.title, values = cols) +
       theme_y() + theme(axis.text.x = element_text(angle = 45, hjust = 1)) %>% return()
     }
 
@@ -68,18 +125,19 @@ y_classplot <- function(df, plot = c('box', 'vio', 'viobox', 'line', 'linebox'),
 #' @param p.adjust P-value adjustment method supported by emmeans; `"default"`
 #' selects `"tukey"` for pairwise comparisons and `"dunnett"` otherwise.
 #' @param group Optional character column name or two-column mapping table.
-#' @param ylim Optional numeric vector of length two for the y-axis limits.
-#' @param hline Logical; `TRUE` adds a guide below the observed points.
-#' @param rr.inc Numeric vector of length two controlling label spacing.
+#' @param rr.loc Numeric vector of length two giving panel-relative x/y label
+#' coordinates.
+#' @param rr.inc Numeric panel-relative label-spacing increment.
 #' @param ... Additional arguments passed to [y_classplot()], including `cols`,
-#' `fig.name`, `error.bar`, `vline`, or `point.size`.
+#' `fig.name`, `error.bar`, `vline`, `point.size`, or `line.width`.
 #' @return A ggplot object.
 #'
 #' @family fit-plot
 #' @export
 #'
 
-y_fit_classplot <- function(fit, plot = 'box', pairwise = TRUE, p.adjust = 'default', group = NULL, ylim = NULL, hline = FALSE, rr.inc = c(.08, 0), ...){
+y_fit_classplot <- function(fit, plot = 'box', pairwise = TRUE, p.adjust = 'default', group = NULL,
+                            rr.loc = c(.02, .98), rr.inc = .1, ...){
 
      # p.adjust = 'none', p-value is equal to y_fit_summary()
      # only one character x permits in fit; group is a df(x, g) or 'name' in fit; using to coloring point
@@ -87,11 +145,8 @@ y_fit_classplot <- function(fit, plot = 'box', pairwise = TRUE, p.adjust = 'defa
 
      fit %>% y_fit_summary() -> fit.res;
      fit.res$rr.txt -> rr.txt; fit.res$name_x[1] -> name_x; fit.res$df %>% arrange(across(all_of(name_x))) -> df.0
-
      if(!is.null(group)){if(is.character(group)){df.0[[group]] -> df.0$'group'} else{group[match(df.0[[name_x]], group[,1]), 2] -> df.0$'group'}}
      rename(df.0, y = all_of(fit.res$name_y), x = all_of(name_x)) -> df; group_by(df, x) %>% reframe(max.y = max(y), mean.y = mean(y)) -> df_m
-     if(is.null(ylim)){max(df$y) + .3*(max(df$y) - min(df$y)) -> ymax; min(df$y) -> ymin} else{ylim[1] -> ymin; ylim[2] -> ymax}
-     if(!isFALSE(hline)){if(is.null(ylim)){min(df$y) - .03*(max(df$y) - min(df$y)) -> hline.value; min(ymin, hline.value) -> ymin} else{ymin + .01*(ymax - ymin) -> hline.value}} else{NULL -> hline.value}
 
      # p.sig & model P
       if(p.adjust == 'default'){ifelse(pairwise, 'tukey', 'dunnett') -> p.adjust}
@@ -108,23 +163,25 @@ y_fit_classplot <- function(fit, plot = 'box', pairwise = TRUE, p.adjust = 'defa
       mutate(P = ifelse(P < 0.01,  "~`<`~0.01", paste0("~`=`~", formatC(P, format = "f", digits = 2))) %>% paste0("italic(p)", .) ) -> P.txt
 
     # rr.txt & plot
+      range(df$y) -> yrange; yrange[2] + .5*diff(yrange) -> ymax; yrange[1] - .2*diff(yrange) -> ymin
+
       if(pairwise){ rbind(paste0(rr.txt[,1], collapse = '~~'), P.txt$P) %>% data.frame(rr.txt = .) -> rr.txt
-        rr.txt %>% mutate(xposition = .7, yposition = ymax - rr.inc[1]*c(0:(nrow(.)-1)+rr.inc[2])*(ymax-ymin)) -> rr.txt
         est.p %>% cbind(df_m) %>% mutate(yposition = max.y + .05 * (ymax - ymin)) -> Est.txt
-       } else{ merge(est.p, df_m, by = 'x', sort = FALSE) %>%
-          mutate(p.sig = p.sig) %>% mutate(xstart = 1, xend = x, yposition = 0) %>% dplyr::filter(p.value < 0.05) -> Est.txt
-          if(nrow(Est.txt) > 0){for(j in 1:nrow(Est.txt)){Est.txt[, "yposition"][j] = max(df$y) + j*(ymax - max(df$y))/nrow(Est.txt)}}
-        rr.txt %>% mutate(xposition = 0.88*length(unique(df$x)), yposition = ymax-rr.inc[1]*c(1:(nrow(.))+rr.inc[2])*(ymax-ymin)) -> rr.txt }
+       } else{
+         merge(est.p, df_m, by = 'x', sort = FALSE) %>%
+           mutate(p.sig = p.sig) %>% mutate(xstart = 1, xend = x, yposition = 0) %>% dplyr::filter(p.value < 0.05) -> Est.txt
+         if(nrow(Est.txt) > 0){for(j in 1:nrow(Est.txt)){Est.txt[, "yposition"][j] = max(df$y) + j*(ymax - max(df$y))/nrow(Est.txt)}}
+         c(.7, .9) -> rr.loc }
 
     c(fit.res$name_y, name_x, if("group" %in% names(df.0)){"group"}) -> plot_vars
-    y_classplot(df.0[, plot_vars, drop = FALSE], plot = plot, ...) +
-      geom_text(data = rr.txt, aes(x = xposition, y = yposition), label = rr.txt[, "rr.txt"], hjust = "left", parse = TRUE, size = 2.5) -> p
+    y_classplot(df.0[, plot_vars, drop = FALSE], plot = plot, ...) -> p; y_add_labels(p, rr.txt[[1]], rr.loc, rr.inc) -> p
 
-    if(pairwise){p + geom_text(data = Est.txt, aes(x = x, y = yposition, label = p.sig), hjust = .5, size = 3) -> p } else {
-      if(nrow(Est.txt) > 0){yy_check_pkg("ggpubr"); p + ggpubr::geom_bracket(data = Est.txt, aes(xmin = xstart, xmax = xend, y.position = yposition,
-                            label = p.sig), lty = 1, size = .3, label.size = 3.5, tip.length = .0, vjust = .7) -> p }}
-  if(!is.null(hline.value)){p + geom_hline(yintercept = hline.value, lty = 2, linewidth = .3) -> p}
-  p + ylim(ymin, ymax) %>% return()
+    if(pairwise){p + geom_text(data = Est.txt, aes(x = x, y = yposition, label = p.sig), hjust = .5, size = 3) -> p
+      } else { if(nrow(Est.txt) > 0){yy_check_pkg("ggpubr");
+        p + ggpubr::geom_bracket(data = Est.txt, aes(xmin = xstart, xmax = xend, y.position = yposition, label = p.sig),
+                                 lty = 2, size = .2, label.size = 3.5, tip.length = .01, vjust = 1) -> p } }
+  p + geom_blank(data = data.frame(x = df$x[1], y = c(ymin, ymax)), aes(x = x, y = y), inherit.aes = FALSE) -> p
+  return(p)
   }
 
 
@@ -138,24 +195,25 @@ y_fit_classplot <- function(fit, plot = 'box', pairwise = TRUE, p.adjust = 'defa
 #' labels.
 #' @param cols Optional vector of color values.
 #' @param point.size Numeric point size.
-#' @param line.size Numeric line width.
+#' @param line.width Numeric line width.
 #' @param point.alpha Numeric point transparency between 0 and 1.
 #' @param line.alpha Numeric line transparency between 0 and 1.
-#' @param ylim Optional numeric vector of length two for the y-axis limits.
 #' @param show.p Numeric significance threshold between 0 and 1.
 #' @param show.p.lty Numeric ggplot2 line type for non-significant lines.
 #' @param show.se Logical; `TRUE` draws confidence bands.
 #' @param show.smooth Logical; `TRUE` adds a smoothed line.
-#' @param rr.loc Optional numeric vector of length two giving label x/y position.
-#' @param rr.inc Numeric vector of length two controlling label spacing.
+#' @param rr.loc Numeric vector of length two giving panel-relative x/y label
+#' coordinates.
+#' @param rr.inc Numeric panel-relative label-spacing increment.
 #' @return A ggplot object.
 #'
 #' @family fit-plot
 #' @export
 #'
 
-y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size = 2, line.size = 1, point.alpha = .3, line.alpha = 1, ylim = NULL,
-                            show.p = 0.05, show.p.lty = 2, show.se = FALSE, show.smooth = FALSE, rr.loc = NULL, rr.inc = c(.08, 0)){
+y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size = 2, line.width = 1,
+                            point.alpha = .3, line.alpha = 1, show.p = 0.05, show.p.lty = 2, show.se = FALSE,
+                            show.smooth = FALSE, rr.loc = c(.02, .98), rr.inc = .1, legend.title = 'Group'){
    # fit for one line is OK; fits are same to y_fit_summary, but only one x permits;
    # fit.list: a list includes multiple fit and each fit can be crafted as a line (name of sub-list is the line_name)
 
@@ -173,7 +231,6 @@ y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size =
         bind_rows() %>% dplyr::left_join(P, by = 'line') %>% mutate(txt = paste0(txt, '~~', P.txt)) -> df_txt0
     } else{
       fit.list %>% y_fit_summary() -> fit.res; c(fit.res$name_y, fit.res$name_x[1]) -> name_vars
-
       fit.res$df %>% select(y = all_of(name_vars[1]), x = all_of(name_vars[2])) %>% mutate(line = 'line') -> df_fit
       y_fit_predict(fit.list, newdata = 'grid') %>% select(all_of(c(name_vars[2], 'ypre', 'ypre.Q2.5', 'ypre.Q97.5'))) %>%
         rename(x = all_of(name_vars[2])) %>% mutate(line = 'line') -> df_pre
@@ -183,19 +240,20 @@ y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size =
     df_fit %>% mutate(line = factor(line, levels = unique(line))) -> df_fit
     df_pre %>% mutate(line = factor(line, levels = unique(line))) -> df_pre
     if(is.null(fig.name)){name_vars -> fig_name} else{fig.name[match(name_vars, fig.name[,1]), 2] -> fig_name}
-    if(is.null(ylim)){.9*min(df_fit$y, df_pre$ypre.Q2.5) -> ymin; 1.1*max(df_fit$y, df_pre$ypre.Q97.5) -> ymax} else{ylim[1] -> ymin; ylim[2] -> ymax}
-    if(is.null(cols)){color_y(n = length(fit.list)) -> cols}; if(is.null(rr.loc)){c(min(df_pre$x), ymax) -> rr.loc}
-    df_txt0 %>% mutate(linetype = ifelse(P<show.p, 1, show.p.lty), yposition = rr.loc[2]-rr.inc[1]*c(0:(nrow(.)-1)+rr.inc[2])*(ymax-ymin), xposition = rr.loc[1]) -> df_txt
+    if(is.null(cols)){color_y(n = length(fit.list)) -> cols}
+    df_txt0 %>% mutate(linetype = ifelse(P<show.p, 1, show.p.lty)) -> df_txt
+    range(c(df_fit$y, df_pre$ypre.Q2.5, df_pre$ypre.Q97.5), na.rm = TRUE) -> yrange;
+    yrange[2] + .5*diff(yrange) -> ymax; yrange[1] - .2*diff(yrange) -> ymin
 
-    ggplot() + geom_point(data = df_fit, aes(x = x, y = y, color = line), pch = 19, alpha = point.alpha, size = point.size) +
-      geom_line(data = df_pre, aes(x = x, y = ypre, color = line, lty = line),  linewidth = line.size, alpha = line.alpha) +
-      geom_text(data = df_txt, aes(x = xposition, y = yposition, color = line, label = txt), hjust = "left", parse = TRUE, alpha = line.alpha, size = 2.8, show.legend = FALSE) +
-      scale_color_manual("Group", values = cols) + scale_linetype_manual(values = df_txt[,"linetype"], guide = "none") + labs(x = fig_name[[2]], y = fig_name[[1]]) -> p
+    ggplot() + geom_blank(data = data.frame(x = range(df_pre$x), y = c(ymin, ymax)), aes(x = x, y = y)) +
+      geom_point(data = df_fit, aes(x = x, y = y, color = line), pch = 19, alpha = point.alpha, size = point.size) +
+      geom_line(data = df_pre, aes(x = x, y = ypre, color = line, lty = line),  linewidth = line.width, alpha = line.alpha) +
+      scale_color_manual(legend.title, values = cols) + scale_linetype_manual(values = df_txt[,"linetype"], guide = "none") + labs(x = fig_name[[2]], y = fig_name[[1]]) -> p
 
-    if(length(fit.list) == 1){p + geom_text(data = df_txt, aes(x = xposition, y = yposition, label = txt), hjust = "left", parse = TRUE,  size = 2.8, show.legend = FALSE) -> p}
-    if(show.smooth){p + geom_smooth(data = df_fit, aes(x = x, y = y, color = line, fill = line), linewidth = .5, alpha = .1, lty = 1, se = show.se) + scale_fill_manual("Group", values = cols) -> p}
-    if(show.se){p + geom_ribbon(data = df_pre, aes(x = x, ymin = ypre.Q2.5, ymax = ypre.Q97.5, fill = line), alpha = .1) + scale_fill_manual("Group", values = cols) -> p}
-    p +  theme_y() + ylim(ymin, ymax) %>% return()
+    if(show.smooth){p + geom_smooth(data = df_fit, aes(x = x, y = y, color = line, fill = line), linewidth = .5, alpha = .1, lty = 1, se = show.se) + scale_fill_manual(legend.title, values = cols) -> p}
+    if(show.se){p + geom_ribbon(data = df_pre, aes(x = x, ymin = ypre.Q2.5, ymax = ypre.Q97.5, fill = line), alpha = .1) + scale_fill_manual(legend.title, values = cols) -> p}
+    y_add_labels(p, df_txt$txt, rr.loc, rr.inc, cols[match(as.character(df_txt$line), levels(df_fit$line))]) -> p
+    p + theme_y() %>% return()
   }
 
 
@@ -206,8 +264,8 @@ y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size =
 #' @param plot An existing ggplot object to which the fitted line is added.
 #' @param fit A fitted model with one numeric predictor.
 #' @param cols Color value for the fitted line.
-#' @param size Numeric line width.
-#' @param alpha Numeric transparency between 0 and 1.
+#' @param line.width Numeric line width.
+#' @param line.alpha Numeric line transparency between 0 and 1.
 #' @param show.p Numeric significance threshold between 0 and 1.
 #' @param lty.p Numeric ggplot2 line type for non-significant lines.
 #' @param show.se Logical; `TRUE` draws a confidence band.
@@ -221,7 +279,7 @@ y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size =
 #' @export
 #'
 
-y_fit_addline <- function(plot, fit, cols = '#FF0000', size = 1, alpha = 1, show.p = 0.05, lty.p = 2,
+y_fit_addline <- function(plot, fit, cols = '#FF0000', line.width = 1, line.alpha = 1, show.p = 0.05, lty.p = 2,
                           show.se = FALSE, txt = NULL, txt.cols = '#FF0000', txt.size = 8, txt.position = NULL){
 
     fit %>% y_fit_summary() -> fit.res
@@ -232,8 +290,8 @@ y_fit_addline <- function(plot, fit, cols = '#FF0000', size = 1, alpha = 1, show
     if(is.null(txt.position)){c(max(df_pre$x), y = ifelse(txt0$Estimate > 0, max(df_pre$ypre), min(df_pre$ypre))) -> txt.position}
     if(show.se){plot + geom_ribbon(data = df_pre, aes(x = x, ymin = ypre.Q2.5, ymax = ypre.Q97.5), fill = cols, alpha = .1) -> plot}
 
-    plot + geom_line(data = df_pre, aes(x = x, y = ypre),  color = cols, linewidth = size, alpha = alpha, lty = if_else(txt0$p < show.p, 1, lty.p)) +
-        annotate("text", x = txt.position[1], y = txt.position[2], label = txt, size = txt.size, color = txt.cols, alpha = alpha) %>% return()
+    plot + geom_line(data = df_pre, aes(x = x, y = ypre),  color = cols, linewidth = line.width, alpha = line.alpha, lty = if_else(txt0$p < show.p, 1, lty.p)) +
+        annotate("text", x = txt.position[1], y = txt.position[2], label = txt, size = txt.size, color = txt.cols, alpha = line.alpha) %>% return()
   }
 
 
@@ -246,6 +304,9 @@ y_fit_addline <- function(plot, fit, cols = '#FF0000', size = 1, alpha = 1, show
 #' labels.
 #' @param fill.lim Optional numeric vector of length two for fill-scale limits.
 #' @param cols Character vector of three colors for low, middle, and high values.
+#' @param rr.loc Numeric vector of length two giving panel-relative x/y label
+#' coordinates.
+#' @param rr.inc Numeric panel-relative label-spacing increment.
 #' @return A named list containing the two-predictor surface plot (`xxp`)
 #' and the combined partial plots (`partial.p`).
 #'
@@ -253,7 +314,8 @@ y_fit_addline <- function(plot, fit, cols = '#FF0000', size = 1, alpha = 1, show
 #' @export
 #'
 
-y_fit_surface_plot <- function(fit, fig.name = NULL, fill.lim = NULL, cols = c("steelblue2", "white", "#FF1493")){
+y_fit_surface_plot <- function(fit, fig.name = NULL, fill.lim = NULL, cols = c("steelblue2", "white", "#FF1493"),
+                               rr.loc = c(.02, .98), rr.inc = .1){
     # fits are same to y_fit_summary, but only two x permits
 
     fit %>% y_fit_summary() -> fit.res; fit.res$df -> df
@@ -265,10 +327,9 @@ y_fit_surface_plot <- function(fit, fig.name = NULL, fill.lim = NULL, cols = c("
     ggplot(df_pre.xx, aes(x = x1, y = x2)) + geom_tile(aes(fill = ypre)) +
       geom_contour(aes(z = ypre), color = "white", bins = 30, linewidth = .1) +
       scale_fill_gradientn(colours = colorRampPalette(cols)(8), limits = fill.lim) +
-      annotate("text", x = min(df_pre.xx$x1), y = max(df_pre.xx$x2) - .1*c(0,1)*(max(df_pre.xx$x2) - min(df_pre.xx$x2)),
-                label = fit.res$rr.txt[[1]], hjust = "left", parse = TRUE,  size = 2.8) +
       labs(x = fig_name[2], y = fig_name[3], fill = fig_name[1]) + theme_y() +
       theme(legend.position = c(.68, .73), legend.title = element_text(hjust = 1)) -> xxplot # ypre of x1 & x2
+    y_add_labels(xxplot, fit.res$rr.txt[[1]], rr.loc, rr.inc) -> xxplot
 
     expand.grid(x1 = df[[x1]], x2 = median(df[[x2]])) %>% rename_with(~c(x1, x2)) -> new.x1
     expand.grid(x1 = median(df[[x1]]), x2 = df[[x2]]) %>% rename_with(~c(x1, x2)) -> new.x2
@@ -300,7 +361,7 @@ y_fit_surface_plot <- function(fit, fig.name = NULL, fill.lim = NULL, cols = c("
 #' @param fig.name Optional two-column data frame: input labels in column 1 and
 #' display labels in column 2. Applies to the response and `x.fixed`.
 #' @param ... Additional arguments passed to [y_fit_linesplot()], such as
-#' `show.p`, `show.se`, `point.size`, or `line.size`.
+#' `show.p`, `show.se`, `point.size`, `line.width`, `rr.loc`, or `rr.inc`.
 #' @return A named list with `df_resid`, the model data and residual columns,
 #' and `plot`, a ggplot object.
 #'
@@ -360,7 +421,7 @@ y_fit_decomposition_plot <- function(fit, y1 = "", y2 = "", name.yy = c(y1, y2))
   ggplot(df_p, aes(x = .3, y = explanatory.power, fill = rev(name))) +
     geom_bar(stat = "identity", width = .5, alpha = .5) +
     geom_text(aes(x = .7, label = rev(name)), hjust = .1, size = 2.5) +
-    scale_fill_manual("", values = rev(c("darkgreen", "darkorange2"))) +
+    scale_fill_manual('', values = rev(c("darkgreen", "darkorange2"))) +
     coord_flip() +  labs(y = "Relative explanatory power (%)") + xlim(c(0, .8)) +
     theme_classic() + theme(legend.position = "none") + theme(plot.margin = margin(-2, 0, 0, 0)) +
     theme(axis.line.y = element_blank(), plot.background = element_blank()) + no_axis_y -> p

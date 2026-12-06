@@ -34,17 +34,43 @@ color_y <- function(n, colbar = 3){
 #'
 
 theme_y <- function(base.size = 11){
-  ggplot2::theme_bw(base_size = base.size) +
-  ggplot2::theme(panel.grid = ggplot2::element_blank()) + ggplot2::theme(legend.background = ggplot2::element_blank()) +
-  ggplot2::theme(axis.text = ggplot2::element_text(colour = 1), plot.title = ggplot2::element_text(hjust = .5, face = "bold", size = 9))
+  theme_bw(base_size = base.size) +
+  theme(panel.grid = element_blank()) + theme(legend.background = element_blank()) +
+  theme(axis.text = element_text(colour = 1), plot.title = element_text(hjust = .5, face = "bold", size = 9))
   }
 
 
-no_legend <- ggplot2::theme(legend.position = "none")
-no_axis_y <- ggplot2::theme(axis.text.y = ggplot2::element_blank(), axis.ticks.y = ggplot2::element_blank(), axis.title.y = ggplot2::element_blank())
-no_axis_x <- ggplot2::theme(axis.text.x = ggplot2::element_blank(), axis.ticks.x = ggplot2::element_blank(), axis.title.x = ggplot2::element_blank())
-no_axis_y_title <- ggplot2::theme(axis.title.y = ggplot2::element_blank())
-no_axis_x_title <- ggplot2::theme(axis.title.x = ggplot2::element_blank())
+no_legend <- theme(legend.position = "none")
+no_axis_y <- theme(axis.text.y = element_blank(), axis.ticks.y = element_blank(), axis.title.y = element_blank())
+no_axis_x <- theme(axis.text.x = element_blank(), axis.ticks.x = element_blank(), axis.title.x = element_blank())
+no_axis_y_title <- theme(axis.title.y = element_blank())
+no_axis_x_title <- theme(axis.title.x = element_blank())
+
+
+
+#' @title Add panel-relative labels to a ggplot
+#' @description Adds one or more plotmath or plain-text labels using 0--1 panel
+#' coordinates.
+#'
+#' @param plot A ggplot object.
+#' @param labels Character vector of labels.
+#' @param loc Numeric vector of length two giving panel-relative x/y coordinates.
+#' @param inc Numeric panel-relative vertical spacing between labels.
+#' @param cols Character vector of label colours.
+#' @param size Numeric label size in millimetres.
+#' @param parse Logical; `TRUE` parses labels as plotmath expressions.
+#' @return A ggplot object with the labels added.
+#' @export
+#'
+
+y_add_labels <- function(plot, labels, loc = c(.02, .98), inc = .1, cols = "black", size = 2.8, parse = TRUE){
+  labels <- as.character(labels); labels <- labels[!is.na(labels) & labels != " "]
+  if(length(labels) == 0){return(plot)}; labels <- if(parse){parse(text = labels)} else{labels}
+  cols <- rep(cols, length.out = length(labels)); y <- loc[2] - (seq_along(labels) - 1)*inc
+  rr <- grid::textGrob(labels, x = grid::unit(rep(loc[1], length(labels)), "npc"), y = grid::unit(y, "npc"),
+                       just = c(0, 1), gp = grid::gpar(fontsize = size*2.85, col = cols))
+  plot + ggplot2::annotation_custom(rr, xmin = -Inf, xmax = Inf, ymin = -Inf, ymax = Inf)
+}
 
 
 
@@ -64,11 +90,12 @@ no_axis_x_title <- ggplot2::theme(axis.title.x = ggplot2::element_blank())
 #' @param save Output path without `.tiff`; `NULL` prints the figure.
 #' @param tag.levels Optional panel-label scheme accepted by patchwork.
 #' @param dpi Positive numeric output resolution; default `300`.
-#' @param show.legend One of `"collect"`, `"last"`, `"none"`, `"all"`, or
-#' `"keep"`.
+#' @param show.legend One of `"collect"` (combine legends), `"none"` (hide all),
+#' `"keep"` (preserve panel legends), or an integer vector of final panel
+#' positions, including spacers, whose legends are retained.
 #' @param legend.position Character or numeric legend position accepted by
 #' ggplot2.
-#' @param ... Additional theme elements passed to [ggplot2::theme()].
+#' @param ... Additional theme elements passed to [theme()].
 #' @return The figure invisibly when printing; otherwise the output path
 #' invisibly.
 #' @examples
@@ -79,26 +106,29 @@ no_axis_x_title <- ggplot2::theme(axis.title.x = ggplot2::element_blank())
 #' @export
 #'
 
-y_ggsave <- function(p, nrow = 1, width = 4, height = 3*nrow, spacer = NULL, ylim = NULL, xlim = NULL,
-                     x.axis = TRUE, y.axis = TRUE, x.lab = TRUE, y.lab = TRUE, lab.collect = NULL, title.p = NULL, save = NULL,
-                     tag.levels = NULL, dpi = 300, show.legend = c("collect", "last", "none", "all", "keep"), legend.position = "right", ...){
+y_ggsave <- function(p, nrow = 1, width = 4, height = 3*nrow, spacer = NULL, ylim = NULL, xlim = NULL, x.axis = TRUE, y.axis = TRUE,
+                     x.lab = TRUE, y.lab = TRUE, lab.collect = NULL, title.p = NULL, title.hjust = .5, save = NULL,
+                     tag.levels = NULL, dpi = 300, show.legend = c("collect", "none", "keep", "all"), legend.position = "right", ...){
 
-  if(inherits(p, "list") == FALSE){if(!is.null(title.p)){p + ggplot2::labs(title = title.p) -> p}} else{
+  if(inherits(p, "list") == FALSE){if(!is.null(title.p)){p + labs(title = title.p) -> p}} else{
     if(!is.null(spacer)){for(i in rev(spacer)){append(p, patchwork::plot_spacer(), after = i - 1) -> p}}
     length(p) -> n; if(n/nrow < 1){1 -> nrow}; ceiling(n/nrow) -> ncol;
-    if(!x.axis & nrow > 1){purrr::map(p[1:((nrow - 1)*ncol)], ~.x + no_axis_x) -> p[1:((nrow - 1)*ncol)]}
-    if(!y.axis){purrr::map(p[-seq(1, n, by = ncol)], ~.x + no_axis_y) -> p[-seq(1, n, by = ncol)]}
-    if(!x.lab & nrow > 1){purrr::map(p[1:((nrow - 1)*ncol)], ~.x + no_axis_x_title) -> p[1:((nrow - 1)*ncol)]}
-    if(!y.lab){purrr::map(p[-seq(1, n, by = ncol)], ~.x + no_axis_y_title) -> p[-seq(1, n, by = ncol)]}
-    if(show.legend[1] == "last"){c(purrr::map(p[1:n - 1], ~.x + no_legend), p[[n]] + ggplot2::theme(legend.position = legend.position)) -> p}
-    if(!is.null(title.p)){length(title.p) -> k; if(k < n){purrr::map(1:k, function(i){p[[i]] + ggplot2::labs(title = title.p[i])}) -> p[1:k]
-    } else{purrr::map(1:n, function(i){p[[i]] + ggplot2::labs(title = title.p[i])}) -> p}}; patchwork::wrap_plots(p, ncol = ncol, axis_titles = lab.collect) -> p }
+    if(!x.axis & nrow > 1){map(p[1:((nrow - 1)*ncol)], ~.x + no_axis_x) -> p[1:((nrow - 1)*ncol)]}
+    if(!y.axis){map(p[-seq(1, n, by = ncol)], ~.x + no_axis_y) -> p[-seq(1, n, by = ncol)]}
+    if(!x.lab & nrow > 1){map(p[1:((nrow - 1)*ncol)], ~.x + no_axis_x_title) -> p[1:((nrow - 1)*ncol)]}
+    if(!y.lab){map(p[-seq(1, n, by = ncol)], ~.x + no_axis_y_title) -> p[-seq(1, n, by = ncol)]}
+    if(is.numeric(show.legend)|show.legend == 'all'|show.legend == 'last'){
+      if(show.legend == 'all'){seq_along(p) -> show.legend} else if(show.legend == 'last'){length(p) -> show.legend}
+      setdiff(seq_along(p), show.legend) -> hide; map(p[hide], ~.x + no_legend) -> p[hide]
+      map(show.legend, ~p[[.]] + theme(legend.position = legend.position)) -> p[show.legend]}
+    if(!is.null(title.p)){length(title.p) -> k; if(k < n){map(1:k, function(i){p[[i]] + labs(title = title.p[i])}) -> p[1:k]
+    } else{map(1:n, function(i){p[[i]] + labs(title = title.p[i])}) -> p}}; patchwork::wrap_plots(p, ncol = ncol, axis_titles = lab.collect) -> p }
 
-   p + patchwork::plot_annotation(tag_levels = tag.levels) -> p;
-  if(!is.null(xlim)){p & ggplot2::xlim(xlim) -> p}; if(!is.null(ylim)){p & ggplot2::ylim(ylim) -> p};
+  p + patchwork::plot_annotation(tag_levels = tag.levels) -> p;
+  if(!is.null(xlim)){p & xlim(xlim) -> p}; if(!is.null(ylim)){p & ylim(ylim) -> p};
   if(show.legend[1] == "collect" & length(legend.position) == 1){p + patchwork::plot_layout(guides = "collect") -> p};
-  if(show.legend[1] %in% c("collect", "all")){p & ggplot2::theme(legend.position = legend.position) -> p}; if(show.legend[1] == "none"){p & no_legend -> p}
-  p & ggplot2::theme(plot.tag = ggplot2::element_text(face = "bold", size = 11), plot.title = ggplot2::element_text(hjust = .5, face = "bold", size = 9), legend.background = ggplot2::element_blank(), ...) -> p
+  if(show.legend[1] == "collect"){p & theme(legend.position = legend.position) -> p}; if(show.legend[1] == "none"){p & no_legend -> p}
+  p & theme(plot.tag = element_text(face = "bold", size = 11), plot.title = element_text(hjust = title.hjust, face = "bold", size = 9), legend.background = element_blank(), ...) -> p
   if(!is.null(save)){dir.create(dirname(paste0(save, ".tiff")), recursive = TRUE, showWarnings = FALSE);
-    ggplot2::ggsave(paste0(save, ".tiff"), p, width = width, height = height, dpi = dpi, units = "in")} else{print(p)}
+    ggsave(paste0(save, ".tiff"), p, width = width, height = height, dpi = dpi, units = "in")} else{print(p)}
 }

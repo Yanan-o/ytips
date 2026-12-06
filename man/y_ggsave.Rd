@@ -21,7 +21,7 @@ y_ggsave(
   save = NULL,
   tag.levels = NULL,
   dpi = 300,
-  show.legend = c("collect", "last", "none", "all", "keep"),
+  show.legend = c("collect", "none", "keep"),
   legend.position = "right",
   ...
 )
@@ -53,8 +53,9 @@ y_ggsave(
 
 \item{dpi}{Positive numeric output resolution; default \code{300}.}
 
-\item{show.legend}{One of \code{"collect"}, \code{"last"}, \code{"none"}, \code{"all"}, or
-\code{"keep"}.}
+\item{show.legend}{One of \code{"collect"} (combine legends), \code{"none"} (hide all),
+\code{"keep"} (preserve panel legends), or an integer vector of final panel
+positions, including spacers, whose legends are retained.}
 
 \item{legend.position}{Character or numeric legend position accepted by
 ggplot2.}

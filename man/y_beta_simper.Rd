@@ -13,6 +13,9 @@ y_beta_simper(
   show.contri = 0.7,
   show.adonis = TRUE,
   show.p.pairs = "",
+  rr.loc = c(0.02, 0.98),
+  rr.inc = 0.1,
+  pair.inc = 0.1,
   ...
 )
 }
@@ -35,8 +38,15 @@ taxa are pooled as \code{"Others"}.}
 
 \item{show.p.pairs}{Optional character vector of treatment pairs to display.}
 
+\item{rr.loc}{Numeric vector of length two giving panel-relative x/y label
+coordinates.}
+
+\item{rr.inc}{Numeric panel-relative R-squared label-spacing increment.}
+
+\item{pair.inc}{Numeric panel-relative pairwise label-spacing increment.}
+
 \item{...}{Additional arguments passed to \code{\link[=yy_adonis_summary]{yy_adonis_summary()}} when
-\code{show.adonis = TRUE}, including \code{show.p} or \code{rr.inc}.}
+\code{show.adonis = TRUE}, including \code{show.p}.}
 }
 \value{
 A named list with \code{simper.res}, \code{simper.res.mean}, and \code{plot}.

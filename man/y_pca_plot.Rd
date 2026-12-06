@@ -14,7 +14,8 @@ y_pca_plot(spe, trt, show.arrow = TRUE, ...)
 \item{show.arrow}{Logical; \code{TRUE} draws environmental arrows.}
 
 \item{...}{Additional arguments passed to \code{\link[=yy_ord_plot]{yy_ord_plot()}}, including
-\code{cols}, \code{shape}, \code{n.mark}, \code{show.point}, or \code{show.density}.}
+\code{cols}, \code{shape}, \code{n.mark}, \code{show.point}, \code{show.density}, \code{rr.loc}, or
+\code{rr.inc}.}
 }
 \value{
 A ggplot object.

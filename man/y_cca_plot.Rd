@@ -27,7 +27,8 @@ variables in partial ordination.}
 \item{show.arrow}{Arrow type: \code{"biplot"} or \code{"envfit"}.}
 
 \item{...}{Additional arguments passed to \code{\link[=yy_ord_plot]{yy_ord_plot()}}, including
-\code{cols}, \code{shape}, \code{n.mark}, \code{show.point}, or \code{show.density}.}
+\code{cols}, \code{shape}, \code{n.mark}, \code{show.point}, \code{show.density}, \code{rr.loc}, or
+\code{rr.inc}.}
 }
 \value{
 A ggplot object.

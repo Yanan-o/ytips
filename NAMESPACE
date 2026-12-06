@@ -3,6 +3,7 @@
 export(color_y)
 export(onedrive)
 export(theme_y)
+export(y_add_labels)
 export(y_alpha_diversity)
 export(y_beta_indispecies)
 export(y_beta_part)

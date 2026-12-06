@@ -308,8 +308,12 @@ y_beta_part <- function(spe, trt, pairs.id = NULL){
 #' taxa are pooled as `"Others"`.
 #' @param show.adonis Logical; `TRUE` adds PERMANOVA results.
 #' @param show.p.pairs Optional character vector of treatment pairs to display.
+#' @param rr.loc Numeric vector of length two giving panel-relative x/y label
+#' coordinates.
+#' @param rr.inc Numeric panel-relative R-squared label-spacing increment.
+#' @param pair.inc Numeric panel-relative pairwise label-spacing increment.
 #' @param ... Additional arguments passed to [yy_adonis_summary()] when
-#' `show.adonis = TRUE`, including `show.p` or `rr.inc`.
+#' `show.adonis = TRUE`, including `show.p`.
 #' @return A named list with `simper.res`, `simper.res.mean`, and `plot`.
 #'
 #' @family diversity
@@ -317,7 +321,8 @@ y_beta_part <- function(spe, trt, pairs.id = NULL){
 #'
 
 y_beta_simper <- function(spe, trt, pairs.id = NULL, cols = NULL, ylim = 1,
-                          show.contri = 0.7, show.adonis = TRUE, show.p.pairs = '', ... ){
+                          show.contri = 0.7, show.adonis = TRUE, show.p.pairs = '',
+                          rr.loc = c(.02, .98), rr.inc = .08, pair.inc = .06, ... ){
 
   if(is.null(cols)){RColorBrewer::brewer.pal(n = 9, "Set1") %>% scales::alpha(., .8) -> cols}
   if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt; factor(trt, levels = unique(trt)) -> trt}; data.frame(row.names(spe), trt) -> Trt
@@ -338,9 +343,10 @@ y_beta_simper <- function(spe, trt, pairs.id = NULL, cols = NULL, ylim = 1,
      ggplot() + geom_bar(aes(x = pairs, y = sim.mean, fill = species), stat = "identity", width = .8) + scale_fill_manual(values = cols) + theme_classic() +
      theme(axis.text.x = element_text(angle = 45, hjust = 1), legend.key.size = unit(.16, 'in')) + ylim(0, ylim) + labs(fill = 'Species', x = '', y = 'Bray-Curtis indices') -> p
 
-  if(show.adonis){yy_adonis_summary(spe, trt, xylim = .5*ylim, show.p.pairs = show.p.pairs,...) -> adonis.txt;
-    p + annotate("text", x = .6, y = Inf, label = adonis.txt[[1]], parse = TRUE, size = 2.8, hjust = 'left', vjust = 1.3) +
-        geom_text(data = adonis.txt[[2]], aes(x = .6, y = .48*ylim + y, label = txt), size = 2.5, vjust = "bottom", hjust = 'left') -> p}
+  if(show.adonis){yy_adonis_summary(spe, trt, show.p.pairs = show.p.pairs,...) -> adonis.txt;
+    y_add_labels(p, adonis.txt[[1]], rr.loc, rr.inc) -> p
+    c(rr.loc[1], rr.loc[2] - max(length(adonis.txt[[1]]), 1)*rr.inc) -> pair.loc
+    y_add_labels(p, adonis.txt[[2]]$txt, pair.loc, pair.inc, parse = FALSE) -> p}
 
   return(list('simper.res' = simper.res, 'simper.res.mean' = simper.res.mean, 'plot' = p))
 }
@@ -387,14 +393,12 @@ y_beta_indispecies <- function(spe, trt){
 #' @param trt Grouping vector with one value per `spe` row.
 #' @param show.p Numeric p-value threshold between 0 and 1.
 #' @param show.p.pairs Optional character vector of treatment pairs to display.
-#' @param xylim Numeric symmetric limit for both ordination axes.
-#' @param rr.inc Numeric label-spacing increment.
 #' @return A list containing formatted PERMANOVA labels.
 #'
 #' @keywords internal
 #'
 
-yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.p.pairs = c('', 'CK'), xylim = 1, rr.inc = .05){
+yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.p.pairs = c('', 'CK')){
 
   yy_check_pkg("pairwiseAdonis", 'pak::pak("pmartinezarbizu/pairwiseAdonis")')
 
@@ -414,7 +418,7 @@ yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.p.pairs = c('', 'CK'
    pair.adonis %>% select(pairs, p = p.value) %>% dplyr::filter(p < show.p & grepl(show.p.pairs[1], pairs)) -> pair.adonis
    if(nrow(pair.adonis) > 0){pair.adonis %>%
        mutate(p.sig = ifelse(p < 0.01, " **", ifelse(p < 0.05, " * ", "   "))) %>% mutate(txt = paste0(pairs, p.sig)) %>%
-       mutate(x = -xylim, y = .98*xylim - rr.inc * c(1:nrow(.))*2*xylim) -> pair.txt} else{data.frame(x = 0, y = 0, txt = ' ') -> pair.txt}
+       select(txt) -> pair.txt} else{data.frame(txt = ' ') -> pair.txt}
 
   return(list('rr.txt' = rr.txt, 'pair.adonis.txt' = pair.txt))
 }
@@ -510,7 +514,8 @@ y_rdacca_hp <- function(spe, env, env.list = NULL, method =  c('RDA', 'dbRDA', '
 
 
 #' @title Plot points and environmental arrows
-#' @description Draws ordination points, hulls, arrows and fit labels.
+#' @description Draws ordination points, hulls, arrows and fit labels. Axis
+#' ranges are automatically symmetric around zero and include a 50% margin.
 #'
 #' @param point.df Data frame with exactly three columns in this order:
 #' coordinate axis 1, coordinate axis 2, and treatment.
@@ -523,7 +528,11 @@ y_rdacca_hp <- function(spe, env, env.list = NULL, method =  c('RDA', 'dbRDA', '
 #' @param fig.name Optional two-column data frame mapping input labels to display
 #' labels.
 #' @param arrow.length Numeric multiplier for environmental-arrow length.
-#' @param xylim Numeric symmetric limit for both ordination axes.
+#' @param rr.loc Numeric vector of length two giving panel-relative x/y label
+#' coordinates.
+#' @param rr.inc Numeric panel-relative R-squared label-spacing increment.
+#' @param pair.txt Optional character vector of pairwise labels.
+#' @param pair.inc Numeric panel-relative pairwise label-spacing increment.
 #' @param show.point Logical; `TRUE` draws samples and `FALSE` draws group means
 #' with standard-error bars.
 #' @param cols Optional vector of treatment colors.
@@ -536,8 +545,9 @@ y_rdacca_hp <- function(spe, env, env.list = NULL, method =  c('RDA', 'dbRDA', '
 #' @keywords internal
 #'
 
-yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, rr.txt = NULL, n.mark = 0, fig.name = NULL, arrow.length = 1, xylim = 1,
-                       show.point = TRUE, cols = NULL, shape = NULL, lab.xy = "Dim", legend.title = 'Group', show.density = FALSE){
+yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, n.mark = 0, fig.name = NULL, arrow.length = 1,
+                        rr.txt = NULL, rr.loc = c(.02, .98), rr.inc = .08, pair.txt = NULL, pair.inc = .06,
+                        show.point = TRUE, cols = NULL, shape = NULL, lab.xy = "Dim", legend.title = 'Group', show.density = FALSE){
   # point.df should include Dim1, Dim2, trt.
   # arrow.df should include index, xend, yend, color.
   # eig is the feature root; Dim is the feature value.
@@ -545,7 +555,7 @@ yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, rr.txt = NULL, n.
 
   if(isTRUE(show.density)){yy_check_pkg(c("ggExtra", "ggplotify"),'install.packages(c("ggExtra", "ggplotify"))')}
 
-  if(is.null(cols)){RColorBrewer::brewer.pal(8, "Set2") -> cols}; if(is.null(shape)){rep(15, 9) -> shape}
+  if(is.null(cols)){color_y(n = 7) -> cols}; if(is.null(shape)){rep(15, 9) -> shape}
   point.df %>% rename_with(~c("Dim1", "Dim2", "trt")) %>% mutate(trt = factor(trt, levels = unique(trt))) -> point.df
 
   if(!show.point){ point.df %>% group_by(trt) %>%
@@ -559,7 +569,7 @@ yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, rr.txt = NULL, n.
 
   p + geom_hline(yintercept = 0, linetype = 2, linewidth = .2) + geom_vline(xintercept = 0 ,linetype = 2, linewidth = .2) +
     scale_colour_manual(legend.title, values = cols) + scale_shape_manual(legend.title, values = shape) + scale_fill_manual(legend.title, values = cols) +
-    theme_classic() + theme(legend.background = element_blank(), legend.key.size = unit(.16, 'in')) + ylim(-xylim, xylim) + xlim(-xylim, xylim) -> p
+    theme_classic() + theme(legend.background = element_blank(), legend.key.size = unit(.16, 'in')) -> p
 
   if(!is.null(eig)){paste0(' (', format(100*c(eig[1],eig[2])/sum(eig), digits = 3), '%)') -> eig};
   p + labs(x = paste0(lab.xy, ' 1', eig[1]), y = paste0(lab.xy, ' 2', eig[2])) -> p
@@ -572,9 +582,12 @@ yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, rr.txt = NULL, n.
         geom_text(data = arrow.df, aes(x = xend, y = yend, label = index), size = 2.3, colour = arrow.df$color, hjust = (1 - sign(arrow.df$xend))/2, angle = (180/pi)*atan(arrow.df$yend/arrow.df$xend)) -> p
     }
 
-  if(!is.null(rr.txt)){p + annotate("text", x = -xylim, y = xylim, label = rr.txt, parse = TRUE, size = 2.8, hjust = 'left', vjust = .38) -> p}
+  c(point.df$Dim1, point.df$Dim2, arrow.df$xend, arrow.df$yend) %>% abs() %>% max(na.rm = TRUE) * 1.8 -> lim
+  p + geom_blank(data = data.frame(Dim1 = c(-lim, lim), Dim2 = c(-lim, lim)), aes(x = Dim1, y = Dim2), inherit.aes = FALSE) -> p
+  if(!is.null(rr.txt)){y_add_labels(p, rr.txt, rr.loc, rr.inc) -> p}
+  if(!is.null(pair.txt)){c(rr.loc[1], rr.loc[2] - max(length(rr.txt), 1)*rr.inc) -> pair.loc; y_add_labels(p, pair.txt, pair.loc, pair.inc, parse = FALSE, size = 2.5) -> p}
   if(show.density){p + theme(legend.position = c(.9,.8)) -> p; ggExtra::ggMarginal(p, type = "density", groupColour = TRUE, groupFill = TRUE) %>% ggplotify::as.ggplot() -> p}
-  return(p)
+  p + ggplot2::coord_equal() %>% return()
 }
 
 
@@ -586,7 +599,8 @@ yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, rr.txt = NULL, n.
 #' @param trt Grouping vector with one value per `spe` row.
 #' @param show.arrow Logical; `TRUE` draws environmental arrows.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
-#' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
+#' `cols`, `shape`, `n.mark`, `show.point`, `show.density`, `rr.loc`, or
+#' `rr.inc`.
 #' @return A ggplot object.
 #'
 #' @examples
@@ -622,10 +636,13 @@ y_pca_plot <- function(spe, trt, show.arrow = TRUE, ...){
 #' @param env Optional environmental data frame with one row per `spe` sample.
 #' @param show.p Numeric p-value threshold between 0 and 1.
 #' @param show.p.pairs Optional character vector of treatment pairs to display.
-#' @param xylim Numeric symmetric limit for both ordination axes.
-#' @param rr.inc Numeric PERMANOVA label-spacing increment.
+#' @param rr.loc Numeric vector of length two giving panel-relative x/y label
+#' coordinates.
+#' @param rr.inc Numeric panel-relative R-squared label-spacing increment.
+#' @param pair.inc Numeric panel-relative pairwise label-spacing increment.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
-#' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
+#' `cols`, `shape`, `n.mark`, `show.point`, `show.density`, `rr.loc`, or
+#' `rr.inc`.
 #' @return A ggplot object.
 #'
 #' @examples
@@ -637,19 +654,16 @@ y_pca_plot <- function(spe, trt, show.arrow = TRUE, ...){
 #' @export
 #'
 
-y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '',
-                        xylim = 1, rr.inc = .05, ...){
+y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '', ...){
 
     if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt}
     PCoA <- vegan::vegdist(spe, method = "bray") %>% stats::cmdscale(., k = 3, eig = TRUE)
       PCoA$points[, 1:2] %>% cbind.data.frame(., trt) -> point.df
-      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.p.pairs = show.p.pairs, xylim = xylim, rr.inc = rr.inc) -> adonis.txt
+      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.p.pairs = show.p.pairs) -> adonis.txt
 
     if(!is.null(env)){yy_envfit_arrow(PCoA, vegan::decostand(env, "standardize")) -> arrow.df} else{NULL -> arrow.df}
 
-    yy_ord_plot(point.df, arrow.df, PCoA$eig, rr.txt = adonis.txt$rr.txt, xylim = xylim, lab.xy = 'PCoA', ...) +
-      geom_text(data = adonis.txt[[2]], aes(x = x, y = y, label = txt), size = 2.5, vjust = "bottom", hjust = "left") %>%
-      return()
+    yy_ord_plot(point.df, arrow.df, PCoA$eig, rr.txt = adonis.txt$rr.txt, pair.txt = adonis.txt[[2]]$txt, lab.xy = 'PCoA', ...) %>% return()
     }
 
 
@@ -662,27 +676,29 @@ y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '',
 #' @param env Optional environmental data frame with one row per `spe` sample.
 #' @param show.p Numeric p-value threshold between 0 and 1.
 #' @param show.p.pairs Optional character vector of treatment pairs to display.
-#' @param xylim Numeric symmetric limit for both ordination axes.
-#' @param rr.inc Numeric PERMANOVA label-spacing increment.
+#' @param rr.loc Numeric vector of length two giving panel-relative x/y label
+#' coordinates.
+#' @param rr.inc Numeric panel-relative R-squared label-spacing increment.
+#' @param pair.inc Numeric panel-relative pairwise label-spacing increment.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
-#' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
+#' `cols`, `shape`, `n.mark`, `show.point`, `show.density`, `rr.loc`, or
+#' `rr.inc`.
 #' @return A ggplot object.
 #'
 #' @family ordination
 #' @export
 #'
 
-y_nmds_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '', xylim = 1, rr.inc = .05, ...){
+y_nmds_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '', ...){
 
     if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt}
     NMDS <- vegan::metaMDS(spe, distance = 'bray', k = 3, trymax = 100)
       NMDS$points[, 1:2] %>% cbind.data.frame(., trt) -> point.df
-      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.p.pairs = show.p.pairs, xylim = xylim, rr.inc = rr.inc) -> adonis.txt
+      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.p.pairs = show.p.pairs) -> adonis.txt
 
     if(is.null(env) == FALSE){yy_envfit_arrow(NMDS, vegan::decostand(env, "standardize")) -> arrow.df} else{NULL -> arrow.df}
 
-    yy_ord_plot(point.df, arrow.df, eig = NULL, rr.txt = adonis.txt$rr.txt, xylim = xylim, lab.xy = 'NMDS', ...) +
-      geom_text(data = adonis.txt[[2]], aes(x = x, y = y, label = txt), size = 2.5, vjust = "bottom", hjust = "left") +
+    yy_ord_plot(point.df, arrow.df, eig = NULL, rr.txt = adonis.txt$rr.txt, pair.txt = adonis.txt[[2]]$txt, lab.xy = 'NMDS', ...) +
       annotate('text', x = Inf, y = -Inf, label = paste0('Stress = ', formatC(NMDS$stress, format = "f", digits = 2)), size = 3, vjust = -1, hjust = "right") %>%
     return()
     }
@@ -699,7 +715,8 @@ y_nmds_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '', 
 #' variables in partial ordination.
 #' @param show.arrow Arrow type: `"biplot"` or `"envfit"`.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
-#' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
+#' `cols`, `shape`, `n.mark`, `show.point`, `show.density`, `rr.loc`, or
+#' `rr.inc`.
 #' @return A ggplot object.
 #'
 #' @examples
@@ -748,7 +765,8 @@ y_rda_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('bipl
 #' variables in partial ordination.
 #' @param show.arrow Arrow type: `"biplot"` or `"envfit"`.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
-#' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
+#' `cols`, `shape`, `n.mark`, `show.point`, `show.density`, `rr.loc`, or
+#' `rr.inc`.
 #' @return A ggplot object.
 #'
 #' @family ordination
@@ -788,7 +806,8 @@ y_cca_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('bipl
 #' variables in partial ordination.
 #' @param show.arrow Arrow type: `"biplot"` or `"envfit"`.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
-#' `cols`, `shape`, `n.mark`, `show.point`, or `show.density`.
+#' `cols`, `shape`, `n.mark`, `show.point`, `show.density`, `rr.loc`, or
+#' `rr.inc`.
 #' @return A ggplot object.
 #'
 #' @family ordination

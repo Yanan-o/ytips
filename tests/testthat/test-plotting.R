@@ -18,16 +18,30 @@ test_that("plotting helpers return usable objects", {
   expect_invisible(y_ggsave(p, save = path))
   expect_true(file.exists(paste0(path, ".tiff")))
 
+  invisible(capture.output(
+    expect_s3_class(y_ggsave(list(p, p, p), spacer = 2, show.legend = c(3, 4)), "patchwork")
+  ))
+  expect_error(y_ggsave(list(p, p), show.legend = 3), "panel positions")
+
   expect_s3_class(
     y_classplot(mtcars[, c("mpg", "cyl", "am")], plot = "bar"),
     "ggplot"
   )
 })
 
-test_that("class plotting exposes only documented arguments", {
+test_that("plotting exposes consistent line and point arguments", {
   expect_false("..." %in% names(formals(y_classplot)))
   expect_true("..." %in% names(formals(y_fit_classplot)))
   expect_true("..." %in% names(formals(y_fit_partial_plot)))
+
+  expect_true(all(c("line.width", "point.size") %in%
+    names(formals(y_classplot))))
+  expect_true(all(c("rr.loc", "rr.inc") %in%
+    names(formals(y_fit_classplot))))
+  expect_true(all(c("line.width", "line.alpha", "point.size", "point.alpha", "rr.loc", "rr.inc") %in%
+    names(formals(y_fit_linesplot))))
+  expect_true(all(c("line.width", "line.alpha") %in%
+    names(formals(y_fit_addline))))
 })
 
 test_that("y_corrplot handles negative-only limits", {

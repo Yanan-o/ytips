@@ -24,9 +24,9 @@ test_that("ordination forwarding signatures are explicit", {
 
   pcoa.args <- names(formals(y_pcoa_plot))
   nmds.args <- names(formals(y_nmds_plot))
-  expect_true(all(c("show.p", "show.p.pairs", "xylim", "rr.inc", "...") %in%
+  expect_true(all(c("show.p", "show.p.pairs", "rr.loc", "rr.inc", "pair.inc", "...") %in%
     pcoa.args))
-  expect_true(all(c("show.p", "show.p.pairs", "xylim", "rr.inc", "...") %in%
+  expect_true(all(c("show.p", "show.p.pairs", "rr.loc", "rr.inc", "pair.inc", "...") %in%
     nmds.args))
 })
 

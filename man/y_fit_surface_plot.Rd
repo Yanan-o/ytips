@@ -8,7 +8,9 @@ y_fit_surface_plot(
   fit,
   fig.name = NULL,
   fill.lim = NULL,
-  cols = c("steelblue2", "white", "#FF1493")
+  cols = c("steelblue2", "white", "#FF1493"),
+  rr.loc = c(0.02, 0.98),
+  rr.inc = 0.1
 )
 }
 \arguments{
@@ -20,6 +22,11 @@ labels.}
 \item{fill.lim}{Optional numeric vector of length two for fill-scale limits.}
 
 \item{cols}{Character vector of three colors for low, middle, and high values.}
+
+\item{rr.loc}{Numeric vector of length two giving panel-relative x/y label
+coordinates.}
+
+\item{rr.inc}{Numeric panel-relative label-spacing increment.}
 }
 \value{
 A named list containing the two-predictor surface plot (\code{xxp})

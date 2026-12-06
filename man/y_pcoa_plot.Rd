@@ -10,8 +10,9 @@ y_pcoa_plot(
   env = NULL,
   show.p = 0.05,
   show.p.pairs = "",
-  xylim = 1,
-  rr.inc = 0.05,
+  rr.loc = c(0.02, 0.98),
+  rr.inc = 0.1,
+  pair.inc = 0.1,
   ...
 )
 }
@@ -26,12 +27,16 @@ y_pcoa_plot(
 
 \item{show.p.pairs}{Optional character vector of treatment pairs to display.}
 
-\item{xylim}{Numeric symmetric limit for both ordination axes.}
+\item{rr.loc}{Numeric vector of length two giving panel-relative x/y label
+coordinates.}
 
-\item{rr.inc}{Numeric PERMANOVA label-spacing increment.}
+\item{rr.inc}{Numeric panel-relative R-squared label-spacing increment.}
+
+\item{pair.inc}{Numeric panel-relative pairwise label-spacing increment.}
 
 \item{...}{Additional arguments passed to \code{\link[=yy_ord_plot]{yy_ord_plot()}}, including
-\code{cols}, \code{shape}, \code{n.mark}, \code{show.point}, or \code{show.density}.}
+\code{cols}, \code{shape}, \code{n.mark}, \code{show.point}, \code{show.density}, \code{rr.loc}, or
+\code{rr.inc}.}
 }
 \value{
 A ggplot object.

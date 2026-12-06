@@ -8,11 +8,14 @@ yy_ord_plot(
   point.df,
   arrow.df = NULL,
   eig = NULL,
-  rr.txt = NULL,
   n.mark = 0,
   fig.name = NULL,
   arrow.length = 1,
-  xylim = 1,
+  rr.txt = NULL,
+  rr.loc = c(0.02, 0.98),
+  rr.inc = 0.1,
+  pair.txt = NULL,
+  pair.inc = 0.05,
   show.point = TRUE,
   cols = NULL,
   shape = NULL,
@@ -30,8 +33,6 @@ coordinate axis 1, coordinate axis 2, and treatment.}
 
 \item{eig}{Optional numeric vector of ordination eigenvalues.}
 
-\item{rr.txt}{Optional character text added as a formatted fit label.}
-
 \item{n.mark}{Integer; \code{0} draws hulls and a positive value sets the ellipse
 marker resolution.}
 
@@ -40,7 +41,16 @@ labels.}
 
 \item{arrow.length}{Numeric multiplier for environmental-arrow length.}
 
-\item{xylim}{Numeric symmetric limit for both ordination axes.}
+\item{rr.txt}{Optional character text added as a formatted fit label.}
+
+\item{rr.loc}{Numeric vector of length two giving panel-relative x/y label
+coordinates.}
+
+\item{rr.inc}{Numeric panel-relative R-squared label-spacing increment.}
+
+\item{pair.txt}{Optional character vector of pairwise labels.}
+
+\item{pair.inc}{Numeric panel-relative pairwise label-spacing increment.}
 
 \item{show.point}{Logical; \code{TRUE} draws samples and \code{FALSE} draws group means
 with standard-error bars.}
@@ -59,6 +69,7 @@ with standard-error bars.}
 A ggplot object.
 }
 \description{
-Draws ordination points, hulls, arrows and fit labels.
+Draws ordination points, hulls, arrows and fit labels. Axis
+ranges are automatically symmetric around zero and include a 50\% margin.
 }
 \keyword{internal}

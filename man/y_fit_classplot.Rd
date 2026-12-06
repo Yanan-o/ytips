@@ -10,9 +10,8 @@ y_fit_classplot(
   pairwise = TRUE,
   p.adjust = "default",
   group = NULL,
-  ylim = NULL,
-  hline = FALSE,
-  rr.inc = c(0.08, 0),
+  rr.loc = c(0.02, 0.98),
+  rr.inc = 0.1,
   ...
 )
 }
@@ -30,14 +29,13 @@ selects \code{"tukey"} for pairwise comparisons and \code{"dunnett"} otherwise.}
 
 \item{group}{Optional character column name or two-column mapping table.}
 
-\item{ylim}{Optional numeric vector of length two for the y-axis limits.}
+\item{rr.loc}{Numeric vector of length two giving panel-relative x/y label
+coordinates.}
 
-\item{hline}{Logical; \code{TRUE} adds a guide below the observed points.}
-
-\item{rr.inc}{Numeric vector of length two controlling label spacing.}
+\item{rr.inc}{Numeric panel-relative label-spacing increment.}
 
 \item{...}{Additional arguments passed to \code{\link[=y_classplot]{y_classplot()}}, including \code{cols},
-\code{fig.name}, \code{error.bar}, \code{vline}, or \code{point.size}.}
+\code{fig.name}, \code{error.bar}, \code{vline}, \code{point.size}, or \code{line.width}.}
 }
 \value{
 A ggplot object.

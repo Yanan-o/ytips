@@ -108,58 +108,6 @@ y_fit_summary <- function(fit){
 
 
 
-#' @title Plot fitted-model coefficients
-#' @description Plots fixed-effect estimates and confidence intervals, with
-#' optional residual diagnostics and random-forest variable importance.
-#'
-#' @param fit A fitted model accepted by [y_fit_summary()].
-#' @param fig.name Optional two-column data frame mapping input labels in column
-#' 1 to display labels in column 2.
-#' @param show.random.forest Logical; `TRUE` adds random-forest importance.
-#' @param rr.inc Numeric vector of length two controlling label spacing.
-#' @param diagnostics Logical; `TRUE` draws model residual diagnostics.
-#' @return A ggplot object.
-#'
-#' @family fit-summary
-#' @export
-#'
-
-y_fit_estplot <- function(fit, fig.name = NULL, show.random.forest = FALSE, rr.inc = c(.08, 0), diagnostics = TRUE){
-
-    if(diagnostics){yy_check_pkg("DHARMa")}
-    if(show.random.forest){yy_check_random_forest_dependencies()}
-    if(isTRUE(diagnostics)){DHARMa::simulateResiduals(fittedModel = fit, n = 300) %>% plot()}
-    # Model-fit plot; black points should follow the red line.
-
-    y_fit_summary(fit) -> fit.res
-    fit.res$df -> df; fit.res$Est.txt -> Est.txt; fit.res$rr.txt -> rr.txt
-
-    Est.txt %>% mutate(p.color = ifelse(p < .05, "red", "grey58")) -> df.p
-    1.1*nrow(Est.txt) - rr.inc[1]*c(0:(nrow(rr.txt)- 1)+rr.inc[2])*(nrow(Est.txt)) -> RR.position
-
-    max(df.p$Q97.5) + .1*(max(df.p$Q97.5) - min(df.p$Q2.5)) -> max.x; ifelse(max.x < .1, .1, max.x) -> max.x
-    min(df.p$Q2.5) - .35*(max(df.p$Q97.5) - min(df.p$Q2.5)) -> min.x; ifelse(min.x > .1, -.1, min.x) -> min.x
-    if(!is.null(fig.name)){fig.name[match(df.p$x, fig.name[,1]), 2] -> df.p$x}; factor(df.p$x, levels = rev(df.p$x)) -> df.p$x
-
-    ggplot(df.p, aes(y = x, x = Estimate)) +
-      geom_vline(xintercept = 0, linetype = "dotted", linewidth = .5) +
-      geom_pointrange(aes(xmin = Q2.5, xmax = Q97.5), size = .5, color = df.p$p.color, pch = 15) +
-      annotate("text", x = min.x, y = RR.position, hjust = "left", parse = TRUE, size = 2.8, label = rr.txt$rr.txt) +
-      theme_y() + theme(axis.text.y = element_text(size = 9)) + xlim(min.x, max.x) + labs(x = "Effect size (Estimate)", y = "") +
-      scale_y_discrete(expand = expansion(mult = c(.2, .2))) -> fit.plot
-
-    if(show.random.forest){
-      y_random_forest_plot(y = fit.res$name_y, x = fit.res$name_x, df = df, sort = FALSE, output = 'all') -> RF.res
-      RF.res$RF.result %>% select(x = name_x, X.IncMSE) %>% merge(df.p, ., by = "x", sort = F, all.x = T) %>%
-        mutate(X.IncMSE2 = X.IncMSE/max(X.IncMSE)*max.x) -> df.p.RF
-      fit.plot + geom_rect(data = df.p.RF, aes(ymin = as.numeric(x) -.4, ymax = as.numeric(x) +.4, xmin = min.x, xmax = X.IncMSE2), fill = "grey", alpha = .2) +
-        annotate('text', x = min.x, y = 0, hjust = "left", vjust = -.8, parse = F, size = 2.5, label = paste0('In.MSE (%): 0 - ', formatC(max(df.p.RF$X.IncMSE), format = "f", digits = 1))) -> fit.plot
-    }
-    return(fit.plot)
-}
-
-
-
 #' @title Build a wide fitted-model table
 #' @description Builds a one-row coefficient table with R-squared columns.
 #'

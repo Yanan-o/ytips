@@ -12,7 +12,8 @@ y_classplot(
   error.bar = c("se", "sd"),
   hline = FALSE,
   vline = FALSE,
-  point.size = 1.5
+  point.size = 1.5,
+  line.width = 0.5
 )
 }
 \arguments{
@@ -34,12 +35,14 @@ group value and \code{FALSE} omits the line.}
 \item{vline}{Optional numeric vertical-reference value; \code{FALSE} omits the line.}
 
 \item{point.size}{Numeric point size.}
+
+\item{line.width}{Numeric line width.}
 }
 \value{
 A ggplot object.
 }
 \description{
-Plots a numeric response by groups for box, bar, violin, line
+Plots a numeric response by groups for box, violin, line
 and combined group plots.
 }
 \seealso{

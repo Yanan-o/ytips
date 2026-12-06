@@ -17,7 +17,7 @@ predictor whose partial relationship is plotted.}
 display labels in column 2. Applies to the response and \code{x.fixed}.}
 
 \item{...}{Additional arguments passed to \code{\link[=y_fit_linesplot]{y_fit_linesplot()}}, such as
-\code{show.p}, \code{show.se}, \code{point.size}, or \code{line.size}.}
+\code{show.p}, \code{show.se}, \code{point.size}, \code{line.width}, \code{rr.loc}, or \code{rr.inc}.}
 }
 \value{
 A named list with \code{df_resid}, the model data and residual columns,

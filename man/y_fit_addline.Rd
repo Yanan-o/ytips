@@ -8,8 +8,8 @@ y_fit_addline(
   plot,
   fit,
   cols = "#FF0000",
-  size = 1,
-  alpha = 1,
+  line.width = 1,
+  line.alpha = 1,
   show.p = 0.05,
   lty.p = 2,
   show.se = FALSE,
@@ -26,9 +26,9 @@ y_fit_addline(
 
 \item{cols}{Color value for the fitted line.}
 
-\item{size}{Numeric line width.}
+\item{line.width}{Numeric line width.}
 
-\item{alpha}{Numeric transparency between 0 and 1.}
+\item{line.alpha}{Numeric line transparency between 0 and 1.}
 
 \item{show.p}{Numeric significance threshold between 0 and 1.}
 
