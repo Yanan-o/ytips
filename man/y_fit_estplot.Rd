@@ -10,7 +10,8 @@ y_fit_estplot(
   show.random.forest = FALSE,
   rr.loc = c(0.02, 0.98),
   rr.inc = 0.1,
-  diagnostics = TRUE
+  diagnostics = TRUE,
+  show.aicc = c("aicc", "aic", "bic", "none")
 )
 }
 \arguments{
@@ -27,6 +28,9 @@ coordinates.}
 \item{rr.inc}{Numeric panel-relative label-spacing increment.}
 
 \item{diagnostics}{Logical; \code{TRUE} draws model residual diagnostics.}
+
+\item{show.aicc}{Model criterion shown below R-squared: \code{"aicc"}, \code{"aic"},
+\code{"bic"}, or \code{"none"}.}
 }
 \value{
 A ggplot object.

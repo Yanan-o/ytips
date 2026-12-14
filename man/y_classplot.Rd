@@ -9,11 +9,14 @@ y_classplot(
   plot = c("box", "vio", "viobox", "line", "linebox"),
   cols = NULL,
   fig.name = NULL,
-  error.bar = c("se", "sd"),
+  error.bar = c("sd", "se"),
   hline = FALSE,
   vline = FALSE,
   point.size = 1.5,
-  line.width = 0.5
+  line.width = 0.5,
+  fill.alpha = 0.2,
+  point.alpha = 0.5,
+  legend.title = "Group"
 )
 }
 \arguments{

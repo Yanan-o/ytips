@@ -7,6 +7,8 @@
 #' @param fig.name Optional two-column data frame mapping input labels in column
 #' 1 to display labels in column 2.
 #' @param show.random.forest Logical; `TRUE` adds random-forest importance.
+#' @param show.aicc Model criterion shown below R-squared: `"aicc"`, `"aic"`,
+#' `"bic"`, or `"none"`.
 #' @param rr.loc Numeric vector of length two giving panel-relative x/y label
 #' coordinates.
 #' @param rr.inc Numeric panel-relative label-spacing increment.
@@ -18,7 +20,8 @@
 #'
 
 y_fit_estplot <- function(fit, fig.name = NULL, show.random.forest = FALSE,
-                          rr.loc = c(.02, .98), rr.inc = .1, diagnostics = TRUE){
+                          rr.loc = c(.02, .98), rr.inc = .1, diagnostics = TRUE,
+                          show.aicc = c('aicc', 'aic', 'bic', 'none')){
 
   if(diagnostics){yy_check_pkg("DHARMa")}
   if(show.random.forest){yy_check_random_forest_dependencies()}
@@ -38,7 +41,12 @@ y_fit_estplot <- function(fit, fig.name = NULL, show.random.forest = FALSE,
     geom_vline(xintercept = 0, linetype = "dotted", linewidth = .5) +
     geom_pointrange(aes(xmin = Q2.5, xmax = Q97.5), size = .5, color = df.p$p.color, pch = 15) +
     theme_y() + theme(axis.text.y = element_text(size = 9)) + xlim(min.x, max.x) + labs(x = "Effect size (Estimate)", y = "") +
-    scale_y_discrete(expand = expansion(mult = c(.2, .2))) -> p; y_add_labels(p, rr.txt$rr.txt, rr.loc, rr.inc) -> p
+    scale_y_discrete(expand = expansion(mult = c(.2, .2))) -> p
+
+  if(show.aicc[1] == 'none'){character(0) -> aicc.txt} else {
+    switch(show.aicc[1], aicc = 'AICc', aic = 'AIC', bic = 'BIC') -> aicc.name
+    fit.res$AIC.txt[[aicc.name]] -> aicc.txt}
+  y_add_labels(p, c(rr.txt$rr.txt, aicc.txt), rr.loc, rr.inc) -> p
 
   if(show.random.forest){
     y_random_forest_plot(y = fit.res$name_y, x = fit.res$name_x, df = df, sort = FALSE, output = 'all') -> RF.res
@@ -76,8 +84,8 @@ y_fit_estplot <- function(fit, fig.name = NULL, show.random.forest = FALSE,
 #'
 
 y_classplot <- function(df, plot = c('box', 'vio', 'viobox', 'line', 'linebox'), cols = NULL, fig.name = NULL,
-                        error.bar = c('se', 'sd'), hline = FALSE, vline = FALSE, point.size = 1.5, line.width = .5,
-                        legend.title = 'Group'){
+                        error.bar = c('sd', 'se'), hline = FALSE, vline = FALSE, point.size = 1.5, line.width = .5,
+                        fill.alpha = .2, point.alpha = .5, legend.title = 'Group'){
     # df must be y, x, group
     if(plot[1] == 'vio'){yy_check_pkg("ggbeeswarm")}; if(plot[1] == 'viobox'){yy_check_pkg("ggdist")}
 
@@ -86,28 +94,28 @@ y_classplot <- function(df, plot = c('box', 'vio', 'viobox', 'line', 'linebox'),
     if(!('group' %in% names(df))){"NA" -> df$group}; df %>% mutate(group = factor(group, levels = unique(group))) -> df;
     if(is.null(cols)){color_y(n = length(unique(df$group))) -> cols}; df %>% mutate(x = factor(x, levels = unique(x))) -> df;
     df %>% group_by(x, group) %>% reframe(median = median(y), sd = stats::sd(y), se = sd/sqrt(length(y)), y = mean(y)) -> df_m
-    if(error.bar[1] == 'se'){df_m$se -> df_m$error} else{df_m$sd -> df$error} ; ggplot(data = df, aes(x = x, y = y)) -> p
+    if(error.bar[1] == 'se'){df_m$se -> df_m$error} else{df_m$sd -> df_m$error}; ggplot(data = df, aes(x = x, y = y)) -> p
 
-    if(plot[1] == 'boxx'){ p + geom_boxplot(aes(fill = group), color = 'black', alpha = .2, width = .4, outlier.size = 1, outlier.shape = 19) -> p}
-    if(plot[1] == 'box'){ p + geom_boxplot(aes(fill = group, color = group), alpha = .2, width = .4, outlier.size = 1, outlier.shape = 19) -> p}
-    if(plot[1] == 'vio'){ p + geom_violin(aes(fill = group), color = NA, alpha = .2) +
-       ggbeeswarm::geom_quasirandom(aes(color = group), width = .32, pch = 19, size = point.size, alpha = .5) +
+    if(plot[1] == 'boxx'){ p + geom_boxplot(aes(fill = group), color = 'black', alpha = fill.alpha, width = .4, outlier.size = 1, outlier.shape = 19) -> p}
+    if(plot[1] == 'box'){ p + geom_boxplot(aes(fill = group, color = group), alpha = fill.alpha, width = .4, outlier.size = 1, outlier.shape = 19) -> p}
+    if(plot[1] == 'vio'){ p + geom_violin(aes(fill = group), color = NA, alpha = fill.alpha) +
+       ggbeeswarm::geom_quasirandom(aes(color = group), width = .32, pch = 19, size = point.size, alpha = point.alpha) +
        geom_point(data = df_m, aes(color = group), pch = 19, size = 2.8) +
        geom_errorbar(data = df_m, aes(ymin = y-error, ymax = y+error, color = group), width = 0, linewidth = 1) -> p}
     if(plot[1] == 'viobox'){ p +
-       geom_boxplot(aes(fill = group, color = group), alpha = .2, width = .2, outlier.shape = 16, position = position_nudge(x = -.18, y = 0)) +
-       ggdist::stat_halfeye(aes(fill = group), adjust = .7, width = .35, .width = 0, alpha = .2, justification = -.18, point_colour = NA) +
-       geom_jitter(aes(color = group), size = point.size/2, width = .03, alpha = .5) -> p}
+       geom_boxplot(aes(fill = group, color = group), alpha = fill.alpha, width = .2, outlier.shape = 16, position = position_nudge(x = -.18, y = 0)) +
+       ggdist::stat_halfeye(aes(fill = group), adjust = .7, width = .35, .width = 0, alpha = fill.alpha, justification = -.18, point_colour = NA) +
+       geom_jitter(aes(color = group), size = point.size/2, width = .03, alpha = point.alpha) -> p}
     if(plot[1] == 'line'){ p +
        geom_line(data = df_m, aes(group = group, color = group), linewidth = line.width, position = position_dodge(width = .5)) +
        geom_point(data = df_m, aes(color = group), pch = 19, size = point.size, position = position_dodge(width = .5)) +
        geom_errorbar(data = df_m, aes(ymin = y-error, ymax = y+error, color = group), width = 0, linewidth = line.width, position = position_dodge(width = .5)) -> p}
     if(plot[1] == 'linebox'){ p +
        geom_line(data = df_m, aes(y = median, group = group, color = group), linewidth = line.width, position = position_dodge(width = .5)) +
-       geom_boxplot(aes(fill = group, color = group), alpha = .2, width = .39, outlier.size = 1, outlier.shape = 19, position = position_dodge(width = .5)) -> p}
+       geom_boxplot(aes(fill = group, color = group), alpha = fill.alpha, width = .39, outlier.size = 1, outlier.shape = 19, position = position_dodge(width = .5)) -> p}
 
     if(hline == 'ck'){ifelse(grepl(plot[1], 'box'), df_m$median[1], df_m$y[1]) ->  hline };
-    if(!isFALSE(hline)){p + geom_hline(yintercept = hline, lty = 2, linewidth = .3) -> p}; if(!isFALSE(vline)){p + geom_vline(xintercept = vline, lty = 2, linewidth =.3) -> p}
+    if(!isFALSE(hline)){p + geom_hline(yintercept = hline, lty = 2, linewidth = .3) -> p}; if(!isFALSE(vline)){p + geom_vline(xintercept = vline, lty = 2, linewidth = .3) -> p}
     p + labs(x = '', y = name_y) + scale_fill_manual(legend.title, values = cols) + scale_color_manual(legend.title, values = cols) +
       theme_y() + theme(axis.text.x = element_text(angle = 45, hjust = 1)) %>% return()
     }

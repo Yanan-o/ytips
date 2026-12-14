@@ -9,10 +9,10 @@ y_pcoa_plot(
   trt,
   env = NULL,
   show.p = 0.05,
-  show.p.pairs = "",
+  show.adonis.pairs = "",
   rr.loc = c(0.02, 0.98),
-  rr.inc = 0.1,
-  pair.inc = 0.1,
+  rr.inc = 0.08,
+  pair.inc = 0.06,
   ...
 )
 }
@@ -25,7 +25,7 @@ y_pcoa_plot(
 
 \item{show.p}{Numeric p-value threshold between 0 and 1.}
 
-\item{show.p.pairs}{Optional character vector of treatment pairs to display.}
+\item{show.adonis.pairs}{Optional character vector of treatment pairs to display.}
 
 \item{rr.loc}{Numeric vector of length two giving panel-relative x/y label
 coordinates.}

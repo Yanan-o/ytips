@@ -11,16 +11,16 @@ yy_ord_plot(
   n.mark = 0,
   fig.name = NULL,
   arrow.length = 1,
-  rr.txt = NULL,
-  rr.loc = c(0.02, 0.98),
-  rr.inc = 0.1,
-  pair.txt = NULL,
-  pair.inc = 0.05,
-  show.point = TRUE,
   cols = NULL,
   shape = NULL,
   lab.xy = "Dim",
   legend.title = "Group",
+  rr.txt = NULL,
+  rr.loc = c(0.02, 0.98),
+  rr.inc = 0.08,
+  pair.txt = NULL,
+  pair.inc = 0.06,
+  show.point = TRUE,
   show.density = FALSE
 )
 }
@@ -41,6 +41,14 @@ labels.}
 
 \item{arrow.length}{Numeric multiplier for environmental-arrow length.}
 
+\item{cols}{Optional vector of treatment colors.}
+
+\item{shape}{Optional vector of ggplot2 point shapes.}
+
+\item{lab.xy}{Character prefix for both ordination-axis labels.}
+
+\item{legend.title}{Character legend title.}
+
 \item{rr.txt}{Optional character text added as a formatted fit label.}
 
 \item{rr.loc}{Numeric vector of length two giving panel-relative x/y label
@@ -54,14 +62,6 @@ coordinates.}
 
 \item{show.point}{Logical; \code{TRUE} draws samples and \code{FALSE} draws group means
 with standard-error bars.}
-
-\item{cols}{Optional vector of treatment colors.}
-
-\item{shape}{Optional vector of ggplot2 point shapes.}
-
-\item{lab.xy}{Character prefix for both ordination-axis labels.}
-
-\item{legend.title}{Character legend title.}
 
 \item{show.density}{Logical; \code{TRUE} adds marginal density plots.}
 }

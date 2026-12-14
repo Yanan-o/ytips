@@ -59,8 +59,10 @@ y_is_outlier <- function(x, multiplier = 3, action = c("flag", "na", "winsorize"
 #' @param fit A fitted `lm`, `glm`, `lmer`, `glmer`, `glmmTMB` or `brmsfit`
 #' model object.
 #' @return A list with `df`, `name_y`, `name_x`, `Est.txt`, numeric R-squared
-#' values in `rr`, and formatted labels in `rr.txt`. `rr` contains `R2` for
-#' ordinary models and `Rm`/`Rc` for mixed models.
+#' values in `rr`, formatted labels in `rr.txt`, numeric model criteria in
+#' `AIC`, and formatted criterion labels in `AIC.txt`. `rr` contains `R2` for
+#' ordinary models and `Rm`/`Rc` for mixed models. `AIC` and `AIC.txt` contain
+#' `AICc`, `AIC` and `BIC`.
 #'
 #' @examples
 #' fit <- lm(mpg ~ wt + hp, data = mtcars)
@@ -103,7 +105,9 @@ y_fit_summary <- function(fit){
     if(inherits(fit, 'lm')|length(RR) == 1){paste0("R^2", RR[[1]]) -> rr.txt; data.frame('R2' = R2[1]) -> R2} else{
       rbind(paste0("R[m]^2", RR[[2]]), paste0("R[c]^2", RR[[1]])) -> rr.txt; data.frame('Rm' = R2[2], 'Rc' = R2[1]) -> R2};
 
-   list('df' = df, "name_y" = name_y, "name_x" = name_x, "Est.txt" = Est.txt, "rr" = R2, "rr.txt" = data.frame(rr.txt = rr.txt))
+   data.frame('AICc' = MuMIn::AICc(fit), 'AIC' = stats::AIC(fit), 'BIC' = stats::BIC(fit)) -> AIC
+   AIC %>% imap(~paste0(.y, "~`=`~", formatC(.x, format = "f", digits = 2))) %>% bind_cols() -> AIC.txt
+   list('df' = df, "name_y" = name_y, "name_x" = name_x, "Est.txt" = Est.txt, "rr" = R2, "rr.txt" = data.frame(rr.txt = rr.txt), "AIC" = AIC, "AIC.txt" = AIC.txt)
  }
 
 
@@ -253,11 +257,9 @@ y_fit_models_rank <- function(fit, rank = "AICc", top = 10){
     if(all(c("Rm", "Rc") %in% names(.x))){data.frame(Rm = .x[["Rm"]], Rc = .x[["Rc"]])
     } else{data.frame(R2 = .x[[1]])}
   }) %>% bind_rows() -> RR
+  fit.summaries %>% map("AIC") %>% bind_rows() -> AIC
 
-  tibble::tibble(rank = c(0L, seq_len(n.top)), formula = formulas, RR,
-    AICc = vapply(all.models, MuMIn::AICc, numeric(1)),
-    AIC = vapply(all.models, stats::AIC, numeric(1)),
-    BIC = vapply(all.models, stats::BIC, numeric(1))) -> fit_rank
+  tibble::tibble(rank = c(0L, seq_len(n.top)), formula = formulas, RR, AIC) -> fit_rank
 
   list("best_fit" = best_fit, "fit_rank" = fit_rank) %>% return()
 }

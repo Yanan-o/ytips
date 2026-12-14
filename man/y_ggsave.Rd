@@ -6,9 +6,10 @@
 \usage{
 y_ggsave(
   p,
-  nrow = 1,
-  width = 4,
-  height = 3 * nrow,
+  save = NULL,
+  nrow = NULL,
+  width = NULL,
+  height = NULL,
   spacer = NULL,
   ylim = NULL,
   xlim = NULL,
@@ -18,16 +19,18 @@ y_ggsave(
   y.lab = TRUE,
   lab.collect = NULL,
   title.p = NULL,
-  save = NULL,
+  title.hjust = 0.5,
   tag.levels = NULL,
   dpi = 300,
-  show.legend = c("collect", "none", "keep"),
+  show.legend = c("collect", "none", "keep", "all"),
   legend.position = "right",
   ...
 )
 }
 \arguments{
 \item{p}{A ggplot object or a list of ggplot objects.}
+
+\item{save}{Output path without \code{.tiff}; \code{NULL} prints the figure.}
 
 \item{nrow}{Positive integer number of plot rows.}
 
@@ -47,20 +50,19 @@ y_ggsave(
 
 \item{title.p}{Optional character vector of panel titles.}
 
-\item{save}{Output path without \code{.tiff}; \code{NULL} prints the figure.}
-
 \item{tag.levels}{Optional panel-label scheme accepted by patchwork.}
 
 \item{dpi}{Positive numeric output resolution; default \code{300}.}
 
 \item{show.legend}{One of \code{"collect"} (combine legends), \code{"none"} (hide all),
-\code{"keep"} (preserve panel legends), or an integer vector of final panel
+\code{"keep"} (preserve panel legends), \code{"all"} (retain each panel legend), or
+\code{"last"} (retain the last panel legend), or an integer vector of final panel
 positions, including spacers, whose legends are retained.}
 
 \item{legend.position}{Character or numeric legend position accepted by
 ggplot2.}
 
-\item{...}{Additional theme elements passed to \code{\link[ggplot2:theme]{ggplot2::theme()}}.}
+\item{...}{Additional theme elements passed to \code{\link[ggplot2:theme]{theme()}}.}
 }
 \value{
 The figure invisibly when printing; otherwise the output path

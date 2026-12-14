@@ -49,7 +49,7 @@
 # row.names(spe) -> A; paste0(A[grepl('CK', A)], ' vs ', A[!grepl('CK', A)]) -> pairs.ck
 #
 # y_price_part(spe[1:3,]) %>% y_price_part_plot()          # 价格方程
-# ytips:::yy_adonis_summary(spe, show.p.pairs = '')        # β-dissimilarity
+# ytips:::yy_adonis_summary(spe, show.adonis.pairs = '')        # β-dissimilarity
 # y_beta_part(spe, pairs.id = pairs.ck)                    # 分解 turn-over and nest
 # y_beta_simper(spe, pairs.id = pairs.ck)                  # 识别物种贡献
 # y_beta_indispecies(spe)                                  # 识别指示物种
@@ -196,7 +196,8 @@ y_price_part <- function(spe, trt, func.inrr = NULL, pairs.id = NULL){
 #' @export
 #'
 
-y_price_part_plot <- function(price.df, price = 5, cols = NULL, xlim = NULL, show = c('all', 'mean')){
+y_price_part_plot <- function(price.df, price = 5, cols = NULL, xlim = NULL, size = 1, alpha = .3,
+                              line.width = .2, show.mean = TRUE, show.all = TRUE, ...){
 
   if(is.null(cols)){c('#008002', '#56F256', '#DB0102', '#FF6500', '#001ECC', '#48C5E9', '#A01AE5') -> cols}
   if(price == 2){cols[1:2] -> cols} else if(price == 3){cols[c(3,5,7)] -> cols} else {cols[3:7] -> cols}
@@ -220,18 +221,20 @@ y_price_part_plot <- function(price.df, price = 5, cols = NULL, xlim = NULL, sho
     geom_path(data = path.df, aes(x = X1, y = X2, colour = txt, group = 1), arrow = arrow(length = unit(.2,'cm')), ...) }
 
   price.df -> c.0; c.0 %>% group_by(pairs) %>% reframe(across(where(is.numeric), mean)) -> c.mean
+  ggplot() -> p
 
-  if(show[1] == 'mean'){ggplot() -> p} else{
-    ggplot() + geom_point(data = c.0, aes(x = y.rich, y = y.func), shape = '_', size = 3, alpha = .3) +
-    geom_point(data = c.0, aes(x = x.rich, y = x.func), shape = '*', size = 5, alpha = .3)  -> p
-    for(j in 1:nrow(c.0)){p <- p + price_part_line(c.0[j, ], price = price, xlim = xlim, alpha = .2, linewidth = .2)} }
+  if(show.all){
+    for(j in 1:nrow(c.0)){p <- p + price_part_line(c.0[j, ], price = price, xlim = xlim, alpha = alpha, linewidth = line.width, ...)}
+    p + geom_point(data = c.0, aes(x = y.rich, y = y.func), shape = '_', size = 6*size, alpha = alpha) +
+        geom_point(data = c.0, aes(x = x.rich, y = x.func), shape = '*', size = 8*size, alpha = alpha)  -> p }
 
-  for(i in 1:nrow(c.mean)){p <- p + price_part_line(c.mean[i, ], price = price, xlim = xlim, alpha = 1, linewidth = .5)}
+  if(show.mean){
+    for(i in 1:nrow(c.mean)){p <- p + price_part_line(c.mean[i, ], price = price, xlim = xlim, alpha = 1, linewidth = 2.5*line.width, ...)}
+     p + geom_point(data = c.mean, aes(x = y.rich, y = y.func), shape = '_', size = 6) +
+         geom_point(data = c.mean, aes(x = x.rich, y = x.func), shape = '*', size = 8) -> p }
 
   p + scale_color_manual("Component", values = c(cols)) +
-    geom_point(data = c.mean, aes(x = y.rich, y = y.func), shape = '_', size = 5) +
-    geom_point(data = c.mean, aes(x = x.rich, y = x.func), shape = '*', size = 8) +
-    labs(x = 'Species richness', y = 'Ecosystem function') + theme_classic() + xlim(xlim) %>% return()
+      labs(x = 'Species richness', y = 'Ecosystem function') + theme_classic() + xlim(xlim) %>% return()
 }
 
 
@@ -307,7 +310,7 @@ y_beta_part <- function(spe, trt, pairs.id = NULL){
 #' @param show.contri Numeric cumulative contribution retained before remaining
 #' taxa are pooled as `"Others"`.
 #' @param show.adonis Logical; `TRUE` adds PERMANOVA results.
-#' @param show.p.pairs Optional character vector of treatment pairs to display.
+#' @param show.adonis.pairs Optional character vector of treatment pairs to display.
 #' @param rr.loc Numeric vector of length two giving panel-relative x/y label
 #' coordinates.
 #' @param rr.inc Numeric panel-relative R-squared label-spacing increment.
@@ -321,7 +324,7 @@ y_beta_part <- function(spe, trt, pairs.id = NULL){
 #'
 
 y_beta_simper <- function(spe, trt, pairs.id = NULL, cols = NULL, ylim = 1,
-                          show.contri = 0.7, show.adonis = TRUE, show.p.pairs = '',
+                          show.contri = 0.7, show.adonis = TRUE, show.adonis.pairs = '',
                           rr.loc = c(.02, .98), rr.inc = .08, pair.inc = .06, ... ){
 
   if(is.null(cols)){RColorBrewer::brewer.pal(n = 9, "Set1") %>% scales::alpha(., .8) -> cols}
@@ -343,7 +346,7 @@ y_beta_simper <- function(spe, trt, pairs.id = NULL, cols = NULL, ylim = 1,
      ggplot() + geom_bar(aes(x = pairs, y = sim.mean, fill = species), stat = "identity", width = .8) + scale_fill_manual(values = cols) + theme_classic() +
      theme(axis.text.x = element_text(angle = 45, hjust = 1), legend.key.size = unit(.16, 'in')) + ylim(0, ylim) + labs(fill = 'Species', x = '', y = 'Bray-Curtis indices') -> p
 
-  if(show.adonis){yy_adonis_summary(spe, trt, show.p.pairs = show.p.pairs,...) -> adonis.txt;
+  if(show.adonis){yy_adonis_summary(spe, trt, show.adonis.pairs = show.adonis.pairs,...) -> adonis.txt;
     y_add_labels(p, adonis.txt[[1]], rr.loc, rr.inc) -> p
     c(rr.loc[1], rr.loc[2] - max(length(adonis.txt[[1]]), 1)*rr.inc) -> pair.loc
     y_add_labels(p, adonis.txt[[2]]$txt, pair.loc, pair.inc, parse = FALSE) -> p}
@@ -392,13 +395,13 @@ y_beta_indispecies <- function(spe, trt){
 #' @param spe Numeric community matrix; samples are rows and taxa are columns.
 #' @param trt Grouping vector with one value per `spe` row.
 #' @param show.p Numeric p-value threshold between 0 and 1.
-#' @param show.p.pairs Optional character vector of treatment pairs to display.
+#' @param show.adonis.pairs Optional character vector of treatment pairs to display.
 #' @return A list containing formatted PERMANOVA labels.
 #'
 #' @keywords internal
 #'
 
-yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.p.pairs = c('', 'CK')){
+yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.adonis.pairs = c('', 'CK')){
 
   yy_check_pkg("pairwiseAdonis", 'pak::pak("pmartinezarbizu/pairwiseAdonis")')
 
@@ -415,7 +418,7 @@ yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.p.pairs = c('', 'CK'
    # pairwise Adonis: adonis2事后检验，两两组间差异
    pairwiseAdonis::pairwise.adonis(x = spe, factors = trt, sim.function = "vegdist", sim.method = "bray", p.adjust.m = "fdr") -> pair.adonis
 
-   pair.adonis %>% select(pairs, p = p.value) %>% dplyr::filter(p < show.p & grepl(show.p.pairs[1], pairs)) -> pair.adonis
+   pair.adonis %>% select(pairs, p = p.value) %>% dplyr::filter(p < show.p & grepl(show.adonis.pairs[1], pairs)) -> pair.adonis
    if(nrow(pair.adonis) > 0){pair.adonis %>%
        mutate(p.sig = ifelse(p < 0.01, " **", ifelse(p < 0.05, " * ", "   "))) %>% mutate(txt = paste0(pairs, p.sig)) %>%
        select(txt) -> pair.txt} else{data.frame(txt = ' ') -> pair.txt}
@@ -545,9 +548,10 @@ y_rdacca_hp <- function(spe, env, env.list = NULL, method =  c('RDA', 'dbRDA', '
 #' @keywords internal
 #'
 
-yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, n.mark = 0, fig.name = NULL, arrow.length = 1,
+yy_ord_plot <- function(point.df, arrow.df = NULL, eig = NULL, n.mark = 0, fig.name = NULL,
+                        arrow.length = 1, cols = NULL, shape = NULL, lab.xy = "Dim", legend.title = 'Group',
                         rr.txt = NULL, rr.loc = c(.02, .98), rr.inc = .08, pair.txt = NULL, pair.inc = .06,
-                        show.point = TRUE, cols = NULL, shape = NULL, lab.xy = "Dim", legend.title = 'Group', show.density = FALSE){
+                        show.point = TRUE, show.density = FALSE){
   # point.df should include Dim1, Dim2, trt.
   # arrow.df should include index, xend, yend, color.
   # eig is the feature root; Dim is the feature value.
@@ -635,7 +639,7 @@ y_pca_plot <- function(spe, trt, show.arrow = TRUE, ...){
 #' @param trt Grouping vector with one value per `spe` row.
 #' @param env Optional environmental data frame with one row per `spe` sample.
 #' @param show.p Numeric p-value threshold between 0 and 1.
-#' @param show.p.pairs Optional character vector of treatment pairs to display.
+#' @param show.adonis.pairs Optional character vector of treatment pairs to display.
 #' @param rr.loc Numeric vector of length two giving panel-relative x/y label
 #' coordinates.
 #' @param rr.inc Numeric panel-relative R-squared label-spacing increment.
@@ -654,16 +658,18 @@ y_pca_plot <- function(spe, trt, show.arrow = TRUE, ...){
 #' @export
 #'
 
-y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '', ...){
+y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.adonis.pairs = '',
+                        rr.loc = c(.02, .98), rr.inc = .08, pair.inc = .06, ...){
 
     if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt}
     PCoA <- vegan::vegdist(spe, method = "bray") %>% stats::cmdscale(., k = 3, eig = TRUE)
       PCoA$points[, 1:2] %>% cbind.data.frame(., trt) -> point.df
-      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.p.pairs = show.p.pairs) -> adonis.txt
+      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.adonis.pairs = show.adonis.pairs) -> adonis.txt
 
     if(!is.null(env)){yy_envfit_arrow(PCoA, vegan::decostand(env, "standardize")) -> arrow.df} else{NULL -> arrow.df}
 
-    yy_ord_plot(point.df, arrow.df, PCoA$eig, rr.txt = adonis.txt$rr.txt, pair.txt = adonis.txt[[2]]$txt, lab.xy = 'PCoA', ...) %>% return()
+    yy_ord_plot(point.df, arrow.df, PCoA$eig, rr.txt = adonis.txt$rr.txt, rr.loc = rr.loc, rr.inc = rr.inc,
+                pair.txt = adonis.txt[[2]]$txt, pair.inc = pair.inc, lab.xy = 'PCoA', ...) %>% return()
     }
 
 
@@ -675,7 +681,7 @@ y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '', 
 #' @param trt Grouping vector with one value per `spe` row.
 #' @param env Optional environmental data frame with one row per `spe` sample.
 #' @param show.p Numeric p-value threshold between 0 and 1.
-#' @param show.p.pairs Optional character vector of treatment pairs to display.
+#' @param show.adonis.pairs Optional character vector of treatment pairs to display.
 #' @param rr.loc Numeric vector of length two giving panel-relative x/y label
 #' coordinates.
 #' @param rr.inc Numeric panel-relative R-squared label-spacing increment.
@@ -689,16 +695,18 @@ y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '', 
 #' @export
 #'
 
-y_nmds_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.p.pairs = '', ...){
+y_nmds_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.adonis.pairs = '',
+                        rr.loc = c(.02, .98), rr.inc = .08, pair.inc = .06, ...){
 
     if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt}
     NMDS <- vegan::metaMDS(spe, distance = 'bray', k = 3, trymax = 100)
       NMDS$points[, 1:2] %>% cbind.data.frame(., trt) -> point.df
-      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.p.pairs = show.p.pairs) -> adonis.txt
+      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.adonis.pairs = show.adonis.pairs) -> adonis.txt
 
     if(is.null(env) == FALSE){yy_envfit_arrow(NMDS, vegan::decostand(env, "standardize")) -> arrow.df} else{NULL -> arrow.df}
 
-    yy_ord_plot(point.df, arrow.df, eig = NULL, rr.txt = adonis.txt$rr.txt, pair.txt = adonis.txt[[2]]$txt, lab.xy = 'NMDS', ...) +
+    yy_ord_plot(point.df, arrow.df, eig = NULL, rr.txt = adonis.txt$rr.txt, rr.loc = rr.loc, rr.inc = rr.inc,
+                pair.txt = adonis.txt[[2]]$txt, pair.inc = pair.inc, lab.xy = 'NMDS', ...) +
       annotate('text', x = Inf, y = -Inf, label = paste0('Stress = ', formatC(NMDS$stress, format = "f", digits = 2)), size = 3, vjust = -1, hjust = "right") %>%
     return()
     }

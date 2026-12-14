@@ -17,7 +17,8 @@ y_fit_linesplot(
   show.se = FALSE,
   show.smooth = FALSE,
   rr.loc = c(0.02, 0.98),
-  rr.inc = 0.1
+  rr.inc = 0.1,
+  legend.title = "Group"
 )
 }
 \arguments{

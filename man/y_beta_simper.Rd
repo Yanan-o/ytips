@@ -12,10 +12,10 @@ y_beta_simper(
   ylim = 1,
   show.contri = 0.7,
   show.adonis = TRUE,
-  show.p.pairs = "",
+  show.adonis.pairs = "",
   rr.loc = c(0.02, 0.98),
-  rr.inc = 0.1,
-  pair.inc = 0.1,
+  rr.inc = 0.08,
+  pair.inc = 0.06,
   ...
 )
 }
@@ -36,7 +36,7 @@ taxa are pooled as \code{"Others"}.}
 
 \item{show.adonis}{Logical; \code{TRUE} adds PERMANOVA results.}
 
-\item{show.p.pairs}{Optional character vector of treatment pairs to display.}
+\item{show.adonis.pairs}{Optional character vector of treatment pairs to display.}
 
 \item{rr.loc}{Numeric vector of length two giving panel-relative x/y label
 coordinates.}

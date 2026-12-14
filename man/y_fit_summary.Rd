@@ -12,8 +12,10 @@ model object.}
 }
 \value{
 A list with \code{df}, \code{name_y}, \code{name_x}, \code{Est.txt}, numeric R-squared
-values in \code{rr}, and formatted labels in \code{rr.txt}. \code{rr} contains \code{R2} for
-ordinary models and \code{Rm}/\code{Rc} for mixed models.
+values in \code{rr}, formatted labels in \code{rr.txt}, numeric model criteria in
+\code{AIC}, and formatted criterion labels in \code{AIC.txt}. \code{rr} contains \code{R2} for
+ordinary models and \code{Rm}/\code{Rc} for mixed models. \code{AIC} and \code{AIC.txt} contain
+\code{AICc}, \code{AIC} and \code{BIC}.
 }
 \description{
 Extracts model data, fixed-effect estimates and R-squared values

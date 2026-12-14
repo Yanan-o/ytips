@@ -9,7 +9,12 @@ y_price_part_plot(
   price = 5,
   cols = NULL,
   xlim = NULL,
-  show = c("all", "mean")
+  size = 1,
+  alpha = 0.3,
+  line.width = 0.2,
+  show.mean = TRUE,
+  show.all = TRUE,
+  ...
 )
 }
 \arguments{

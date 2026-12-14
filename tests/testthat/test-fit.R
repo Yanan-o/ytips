@@ -6,11 +6,18 @@ test_that("y_fit_summary returns model information", {
   result <- y_fit_summary(fit)
 
   expect_type(result, "list")
-  expect_named(result, c("df", "name_y", "name_x", "Est.txt", "rr", "rr.txt"))
+  expect_named(result, c("df", "name_y", "name_x", "Est.txt", "rr", "rr.txt", "AIC", "AIC.txt"))
   expect_identical(result$name_y, "mpg")
   expect_identical(result$name_x, c("wt", "hp"))
   expect_equal(nrow(result$Est.txt), 2)
   expect_equal(result$rr$R2, summary(fit)$r.squared)
+  expect_s3_class(result$AIC, "data.frame")
+  expect_named(result$AIC, c("AICc", "AIC", "BIC"))
+  expect_equal(result$AIC$AICc, MuMIn::AICc(fit))
+  expect_equal(result$AIC$AIC, stats::AIC(fit))
+  expect_equal(result$AIC$BIC, stats::BIC(fit))
+  expect_s3_class(result$AIC.txt, "data.frame")
+  expect_equal(result$AIC.txt$AICc, paste0("AICc~`=`~", formatC(result$AIC$AICc, format = "f", digits = 2)))
   expect_s3_class(y_fit_estplot(fit, diagnostics = FALSE), "ggplot")
 })
 
@@ -264,6 +271,19 @@ test_that("y_fit_estplot draws the random-forest overlay", {
 
   expect_s3_class(result, "ggplot")
   expect_silent(ggplot2::ggplot_build(result))
+})
+
+test_that("y_fit_estplot adds the selected model criterion", {
+  fit <- stats::lm(mpg ~ wt + hp, data = mtcars)
+  criteria <- c(aicc = "AICc", aic = "AIC", bic = "BIC")
+
+  for(show.aicc in names(criteria)){
+    plot <- y_fit_estplot(fit, diagnostics = FALSE, show.aicc = show.aicc)
+    labels <- as.character(plot$layers[[length(plot$layers)]]$geom_params$grob$label)
+    expected <- as.character(parse(text = y_fit_summary(fit)$AIC.txt[[criteria[[show.aicc]]]]))
+    expect_equal(labels[2], expected)}
+  plot <- y_fit_estplot(fit, diagnostics = FALSE, show.aicc = "none")
+  expect_length(plot$layers[[length(plot$layers)]]$geom_params$grob$label, 1)
 })
 
 test_that("y_fit_classplot accepts a grouping data frame", {

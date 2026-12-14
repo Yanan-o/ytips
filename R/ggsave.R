@@ -91,7 +91,8 @@ y_add_labels <- function(plot, labels, loc = c(.02, .98), inc = .1, cols = "blac
 #' @param tag.levels Optional panel-label scheme accepted by patchwork.
 #' @param dpi Positive numeric output resolution; default `300`.
 #' @param show.legend One of `"collect"` (combine legends), `"none"` (hide all),
-#' `"keep"` (preserve panel legends), or an integer vector of final panel
+#' `"keep"` (preserve panel legends), `"all"` (retain each panel legend), or
+#' `"last"` (retain the last panel legend), or an integer vector of final panel
 #' positions, including spacers, whose legends are retained.
 #' @param legend.position Character or numeric legend position accepted by
 #' ggplot2.
@@ -106,19 +107,24 @@ y_add_labels <- function(plot, labels, loc = c(.02, .98), inc = .1, cols = "blac
 #' @export
 #'
 
-y_ggsave <- function(p, nrow = 1, width = 4, height = 3*nrow, spacer = NULL, ylim = NULL, xlim = NULL, x.axis = TRUE, y.axis = TRUE,
-                     x.lab = TRUE, y.lab = TRUE, lab.collect = NULL, title.p = NULL, title.hjust = .5, save = NULL,
+y_ggsave <- function(p, save = NULL, nrow = NULL, width = NULL, height = NULL, spacer = NULL, ylim = NULL, xlim = NULL,
+                     x.axis = TRUE, y.axis = TRUE, x.lab = TRUE, y.lab = TRUE, lab.collect = NULL, title.p = NULL, title.hjust = .5,
                      tag.levels = NULL, dpi = 300, show.legend = c("collect", "none", "keep", "all"), legend.position = "right", ...){
 
-  if(inherits(p, "list") == FALSE){if(!is.null(title.p)){p + labs(title = title.p) -> p}} else{
+  if(inherits(p, "list") == FALSE){
+    if(is.null(width)){4 -> width}; if(is.null(height)){3 -> height}
+    if(!is.null(title.p)){p + labs(title = title.p) -> p}} else{
     if(!is.null(spacer)){for(i in rev(spacer)){append(p, patchwork::plot_spacer(), after = i - 1) -> p}}
-    length(p) -> n; if(n/nrow < 1){1 -> nrow}; ceiling(n/nrow) -> ncol;
+    length(p) -> n; if(is.null(nrow)){ceiling(sqrt(n)) -> nrow}; if(n/nrow < 1){1 -> nrow}; ceiling(n/nrow) -> ncol;
+    if(is.null(width)){4*ncol -> width}; if(is.null(height)){3*nrow -> height}
+
     if(!x.axis & nrow > 1){map(p[1:((nrow - 1)*ncol)], ~.x + no_axis_x) -> p[1:((nrow - 1)*ncol)]}
     if(!y.axis){map(p[-seq(1, n, by = ncol)], ~.x + no_axis_y) -> p[-seq(1, n, by = ncol)]}
     if(!x.lab & nrow > 1){map(p[1:((nrow - 1)*ncol)], ~.x + no_axis_x_title) -> p[1:((nrow - 1)*ncol)]}
     if(!y.lab){map(p[-seq(1, n, by = ncol)], ~.x + no_axis_y_title) -> p[-seq(1, n, by = ncol)]}
-    if(is.numeric(show.legend)|show.legend == 'all'|show.legend == 'last'){
-      if(show.legend == 'all'){seq_along(p) -> show.legend} else if(show.legend == 'last'){length(p) -> show.legend}
+    if(is.numeric(show.legend)|show.legend[1] %in% c('all', 'last')){
+      if(show.legend[1] == 'all'){seq_along(p) -> show.legend} else if(show.legend[1] == 'last'){length(p) -> show.legend}
+      if(any(!show.legend %in% seq_along(p))){stop("`show.legend` must use panel positions from 1 to ", length(p), ".", call. = FALSE)}
       setdiff(seq_along(p), show.legend) -> hide; map(p[hide], ~.x + no_legend) -> p[hide]
       map(show.legend, ~p[[.]] + theme(legend.position = legend.position)) -> p[show.legend]}
     if(!is.null(title.p)){length(title.p) -> k; if(k < n){map(1:k, function(i){p[[i]] + labs(title = title.p[i])}) -> p[1:k]
@@ -130,5 +136,5 @@ y_ggsave <- function(p, nrow = 1, width = 4, height = 3*nrow, spacer = NULL, yli
   if(show.legend[1] == "collect"){p & theme(legend.position = legend.position) -> p}; if(show.legend[1] == "none"){p & no_legend -> p}
   p & theme(plot.tag = element_text(face = "bold", size = 11), plot.title = element_text(hjust = title.hjust, face = "bold", size = 9), legend.background = element_blank(), ...) -> p
   if(!is.null(save)){dir.create(dirname(paste0(save, ".tiff")), recursive = TRUE, showWarnings = FALSE);
-    ggsave(paste0(save, ".tiff"), p, width = width, height = height, dpi = dpi, units = "in")} else{print(p)}
+    ggsave(paste0(save, ".tiff"), p, width = width, height = height, dpi = dpi, units = "in")}; print(p)
 }

@@ -19,6 +19,9 @@ test_that("plotting helpers return usable objects", {
   expect_true(file.exists(paste0(path, ".tiff")))
 
   invisible(capture.output(
+    expect_s3_class(y_ggsave(list(p, p), nrow = 1), "patchwork")
+  ))
+  invisible(capture.output(
     expect_s3_class(y_ggsave(list(p, p, p), spacer = 2, show.legend = c(3, 4)), "patchwork")
   ))
   expect_error(y_ggsave(list(p, p), show.legend = 3), "panel positions")
