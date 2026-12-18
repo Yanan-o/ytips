@@ -10,6 +10,7 @@ y_db_rda_plot(
   env,
   env.condition = NULL,
   show.arrow = c("biplot", "envfit"),
+  p.adjust = "none",
   ...
 )
 }
@@ -24,6 +25,9 @@ y_db_rda_plot(
 variables in partial ordination.}
 
 \item{show.arrow}{Arrow type: \code{"biplot"} or \code{"envfit"}.}
+
+\item{p.adjust}{P-value adjustment method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}},
+such as \code{"fdr"} or \code{"holm"}; \code{"none"} returns raw p-values.}
 
 \item{...}{Additional arguments passed to \code{\link[=yy_ord_plot]{yy_ord_plot()}}, including
 \code{cols}, \code{shape}, \code{n.mark}, \code{show.point}, \code{show.density}, \code{rr.loc}, or

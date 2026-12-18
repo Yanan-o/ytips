@@ -13,6 +13,7 @@ y_nmds_plot(
   rr.loc = c(0.02, 0.98),
   rr.inc = 0.08,
   pair.inc = 0.06,
+  p.adjust = "none",
   ...
 )
 }
@@ -33,6 +34,9 @@ coordinates.}
 \item{rr.inc}{Numeric panel-relative R-squared label-spacing increment.}
 
 \item{pair.inc}{Numeric panel-relative pairwise label-spacing increment.}
+
+\item{p.adjust}{P-value adjustment method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}},
+such as \code{"fdr"} or \code{"holm"}; \code{"none"} returns raw p-values.}
 
 \item{...}{Additional arguments passed to \code{\link[=yy_ord_plot]{yy_ord_plot()}}, including
 \code{cols}, \code{shape}, \code{n.mark}, \code{show.point}, \code{show.density}, \code{rr.loc}, or

@@ -82,11 +82,15 @@ y_add_labels <- function(plot, labels, loc = c(.02, .98), inc = .1, cols = "blac
 #' @param width Numeric figure width in inches.
 #' @param height Numeric figure height in inches.
 #' @param spacer Optional integer positions at which to insert blank panels.
+#' Spacer cells do not affect shared-axis or title placement.
 #' @param xlim,ylim Optional numeric vectors of length two for shared axis limits.
-#' @param x.axis,y.axis Logical; `FALSE` removes axis text and ticks.
-#' @param x.lab,y.lab Logical; `FALSE` removes axis titles.
+#' @param x.axis,y.axis Logical; `FALSE` removes axis text and ticks from all
+#' but the bottom-most or left-most real panels.
+#' @param x.lab,y.lab Logical; `FALSE` removes axis titles from all but the
+#' bottom-most or left-most real panels.
 #' @param lab.collect Patchwork axis-title collection setting.
-#' @param title.p Optional character vector of panel titles.
+#' @param title.p Optional character vector of titles assigned to real panels
+#' in order.
 #' @param save Output path without `.tiff`; `NULL` prints the figure.
 #' @param tag.levels Optional panel-label scheme accepted by patchwork.
 #' @param dpi Positive numeric output resolution; default `300`.
@@ -113,22 +117,33 @@ y_ggsave <- function(p, save = NULL, nrow = NULL, width = NULL, height = NULL, s
 
   if(inherits(p, "list") == FALSE){
     if(is.null(width)){4 -> width}; if(is.null(height)){3 -> height}
-    if(!is.null(title.p)){p + labs(title = title.p) -> p}} else{
-    if(!is.null(spacer)){for(i in rev(spacer)){append(p, patchwork::plot_spacer(), after = i - 1) -> p}}
+    if(!is.null(title.p)){p + labs(title = title.p) -> p}
+    } else{
+    rep(FALSE, length(p)) -> is.spacer
+    if(!is.null(spacer)){for(i in rev(spacer)){append(p, patchwork::plot_spacer(), after = i - 1) -> p;
+      append(is.spacer, TRUE, after = i - 1) -> is.spacer}}
+
     length(p) -> n; if(is.null(nrow)){ceiling(sqrt(n)) -> nrow}; if(n/nrow < 1){1 -> nrow}; ceiling(n/nrow) -> ncol;
     if(is.null(width)){4*ncol -> width}; if(is.null(height)){3*nrow -> height}
 
-    if(!x.axis & nrow > 1){map(p[1:((nrow - 1)*ncol)], ~.x + no_axis_x) -> p[1:((nrow - 1)*ncol)]}
-    if(!y.axis){map(p[-seq(1, n, by = ncol)], ~.x + no_axis_y) -> p[-seq(1, n, by = ncol)]}
-    if(!x.lab & nrow > 1){map(p[1:((nrow - 1)*ncol)], ~.x + no_axis_x_title) -> p[1:((nrow - 1)*ncol)]}
-    if(!y.lab){map(p[-seq(1, n, by = ncol)], ~.x + no_axis_y_title) -> p[-seq(1, n, by = ncol)]}
+    seq_along(p) -> pos.id; (pos.id - 1)%/%ncol + 1 -> row.id; (pos.id - 1)%%ncol + 1 -> col.id
+    which(!is.spacer) -> plot.id
+    plot.id[row.id[plot.id] == ave(row.id[plot.id], col.id[plot.id], FUN = max)] -> x.keep
+    plot.id[col.id[plot.id] == ave(col.id[plot.id], row.id[plot.id], FUN = min)] -> y.keep
+    setdiff(plot.id, x.keep) -> hide.x; setdiff(plot.id, y.keep) -> hide.y
+
+    if(!x.axis){map(p[hide.x], ~.x + no_axis_x) -> p[hide.x]}; if(!x.lab){map(p[hide.x], ~.x + no_axis_x_title) -> p[hide.x]}
+    if(!y.axis){map(p[hide.y], ~.x + no_axis_y) -> p[hide.y]}; if(!y.lab){map(p[hide.y], ~.x + no_axis_y_title) -> p[hide.y]}
+
     if(is.numeric(show.legend)|show.legend[1] %in% c('all', 'last')){
       if(show.legend[1] == 'all'){seq_along(p) -> show.legend} else if(show.legend[1] == 'last'){length(p) -> show.legend}
       if(any(!show.legend %in% seq_along(p))){stop("`show.legend` must use panel positions from 1 to ", length(p), ".", call. = FALSE)}
       setdiff(seq_along(p), show.legend) -> hide; map(p[hide], ~.x + no_legend) -> p[hide]
       map(show.legend, ~p[[.]] + theme(legend.position = legend.position)) -> p[show.legend]}
-    if(!is.null(title.p)){length(title.p) -> k; if(k < n){map(1:k, function(i){p[[i]] + labs(title = title.p[i])}) -> p[1:k]
-    } else{map(1:n, function(i){p[[i]] + labs(title = title.p[i])}) -> p}}; patchwork::wrap_plots(p, ncol = ncol, axis_titles = lab.collect) -> p }
+
+    if(!is.null(title.p)){min(length(title.p), length(plot.id)) -> k; if(k > 0){
+      map(1:k, function(i){p[[plot.id[i]]] + labs(title = title.p[i])}) -> p[plot.id[1:k]]}};
+    patchwork::wrap_plots(p, ncol = ncol, axis_titles = lab.collect) -> p }
 
   p + patchwork::plot_annotation(tag_levels = tag.levels) -> p;
   if(!is.null(xlim)){p & xlim(xlim) -> p}; if(!is.null(ylim)){p & ylim(ylim) -> p};

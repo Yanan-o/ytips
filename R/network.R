@@ -252,7 +252,8 @@ y_ps_bar <- function(ps, trt = "", group = "", method = c('abun', 'r.abun', 'ric
 #' @param p.threshold Numeric maximum correlation p-value for edges.
 #' @param r.method Correlation method: `"pearson"`, `"spearman"`, or
 #' `"kendall"`.
-#' @param p.adjust P-value adjustment method such as `"fdr"` or `"none"`.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`.
 #' @param taxa.shuffle Logical; `TRUE` computes p-values by taxon shuffling.
 #' @param spiec.easi Logical; `TRUE` uses SpiecEasi instead of pairwise
 #' correlations.
@@ -342,7 +343,8 @@ y_ps_network <- function(ps, r.threshold = 0.7, p.threshold = 0.05, r.method = "
 #' @param p.threshold Numeric maximum correlation p-value for edges.
 #' @param r.method Correlation method: `"pearson"`, `"spearman"`, or
 #' `"kendall"`.
-#' @param p.adjust P-value adjustment method such as `"fdr"` or `"none"`.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`.
 #' @param taxa.shuffle Logical; `TRUE` computes p-values by taxon shuffling.
 #' @param spiec.easi Logical; `TRUE` uses SpiecEasi instead of pairwise
 #' correlations.

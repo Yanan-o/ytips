@@ -25,7 +25,8 @@ y_ps_igraph(
 \item{r.method}{Correlation method: \code{"pearson"}, \code{"spearman"}, or
 \code{"kendall"}.}
 
-\item{p.adjust}{P-value adjustment method such as \code{"fdr"} or \code{"none"}.}
+\item{p.adjust}{P-value adjustment method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}},
+such as \code{"fdr"} or \code{"holm"}.}
 
 \item{taxa.shuffle}{Logical; \code{TRUE} computes p-values by taxon shuffling.}
 

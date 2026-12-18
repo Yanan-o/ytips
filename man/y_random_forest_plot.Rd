@@ -14,7 +14,8 @@ y_random_forest_plot(
   fig.name = NULL,
   cols = NULL,
   coord.flip = TRUE,
-  output = "p"
+  output = "p",
+  p.adjust = "none"
 )
 }
 \arguments{
@@ -39,6 +40,9 @@ labels.}
 
 \item{output}{\code{"p"} returns the plot; another value returns a list with
 importance results and the plot.}
+
+\item{p.adjust}{P-value adjustment method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}},
+such as \code{"fdr"} or \code{"holm"}; \code{"none"} returns raw p-values.}
 }
 \value{
 A ggplot object or a list containing importance results.

@@ -4,12 +4,15 @@
 \alias{y_beta_indispecies}
 \title{Identify indicator species}
 \usage{
-y_beta_indispecies(spe, trt)
+y_beta_indispecies(spe, trt, p.adjust = "none")
 }
 \arguments{
 \item{spe}{Numeric community matrix; samples are rows and taxa are columns.}
 
 \item{trt}{Grouping vector with one value per \code{spe} row.}
+
+\item{p.adjust}{P-value adjustment method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}},
+such as \code{"fdr"} or \code{"holm"}; \code{"none"} returns raw p-values.}
 }
 \value{
 A named list with \code{indval.res}, the indicator-species significance

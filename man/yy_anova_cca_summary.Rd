@@ -4,11 +4,14 @@
 \alias{yy_anova_cca_summary}
 \title{Format constrained-ordination tests}
 \usage{
-yy_anova_cca_summary(model.ord)
+yy_anova_cca_summary(model.ord, p.adjust = "none")
 }
 \arguments{
 \item{model.ord}{A constrained ordination model returned by vegan, such as
 \code{rda()} or \code{cca()}.}
+
+\item{p.adjust}{P-value adjustment method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}},
+such as \code{"fdr"} or \code{"holm"}; \code{"none"} returns raw p-values.}
 }
 \value{
 A list containing formatted test labels and arrow colors.

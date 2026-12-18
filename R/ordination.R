@@ -264,7 +264,8 @@ y_price_part_plot <- function(price.df, price = 5, cols = NULL, xlim = NULL, siz
 # Bray-Curtis indices(dBC): 丰富数据集（分解为balanced variation + abundance gradient = dBC）
 # 相同的β-diversity值，e.g., Bray-Curtis indices内部的四个机制可能不同，分为两大类：
 # subset patterns(nestedness, gradient) & substitution patterns(turnover, balanced)
-# row.names(spe) -> A; paste0(A[grepl('CK', A)], ' vs ', A[!grepl('CK', A)]) -> pairs.ck
+# 内部函数两两成对计算，不受输入样本数影响betapart::beta.pair
+
 y_beta_part <- function(spe, trt, pairs.id = NULL){
 
   yy_check_pkg("betapart")
@@ -315,6 +316,8 @@ y_beta_part <- function(spe, trt, pairs.id = NULL){
 #' coordinates.
 #' @param rr.inc Numeric panel-relative R-squared label-spacing increment.
 #' @param pair.inc Numeric panel-relative pairwise label-spacing increment.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`; `"none"` returns raw p-values.
 #' @param ... Additional arguments passed to [yy_adonis_summary()] when
 #' `show.adonis = TRUE`, including `show.p`.
 #' @return A named list with `simper.res`, `simper.res.mean`, and `plot`.
@@ -325,7 +328,7 @@ y_beta_part <- function(spe, trt, pairs.id = NULL){
 
 y_beta_simper <- function(spe, trt, pairs.id = NULL, cols = NULL, ylim = 1,
                           show.contri = 0.7, show.adonis = TRUE, show.adonis.pairs = '',
-                          rr.loc = c(.02, .98), rr.inc = .08, pair.inc = .06, ... ){
+                          rr.loc = c(.02, .98), rr.inc = .08, pair.inc = .06, p.adjust = 'none', ... ){
 
   if(is.null(cols)){RColorBrewer::brewer.pal(n = 9, "Set1") %>% scales::alpha(., .8) -> cols}
   if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt; factor(trt, levels = unique(trt)) -> trt}; data.frame(row.names(spe), trt) -> Trt
@@ -346,7 +349,7 @@ y_beta_simper <- function(spe, trt, pairs.id = NULL, cols = NULL, ylim = 1,
      ggplot() + geom_bar(aes(x = pairs, y = sim.mean, fill = species), stat = "identity", width = .8) + scale_fill_manual(values = cols) + theme_classic() +
      theme(axis.text.x = element_text(angle = 45, hjust = 1), legend.key.size = unit(.16, 'in')) + ylim(0, ylim) + labs(fill = 'Species', x = '', y = 'Bray-Curtis indices') -> p
 
-  if(show.adonis){yy_adonis_summary(spe, trt, show.adonis.pairs = show.adonis.pairs,...) -> adonis.txt;
+  if(show.adonis){yy_adonis_summary(spe, trt, show.adonis.pairs = show.adonis.pairs, p.adjust = p.adjust, ...) -> adonis.txt;
     y_add_labels(p, adonis.txt[[1]], rr.loc, rr.inc) -> p
     c(rr.loc[1], rr.loc[2] - max(length(adonis.txt[[1]]), 1)*rr.inc) -> pair.loc
     y_add_labels(p, adonis.txt[[2]]$txt, pair.loc, pair.inc, parse = FALSE) -> p}
@@ -361,6 +364,8 @@ y_beta_simper <- function(spe, trt, pairs.id = NULL, cols = NULL, ylim = 1,
 #'
 #' @param spe Numeric community matrix; samples are rows and taxa are columns.
 #' @param trt Grouping vector with one value per `spe` row.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`; `"none"` returns raw p-values.
 #' @return A named list with `indval.res`, the indicator-species significance
 #' table, and `plot`, a ggplot object.
 #'
@@ -368,13 +373,14 @@ y_beta_simper <- function(spe, trt, pairs.id = NULL, cols = NULL, ylim = 1,
 #' @export
 #'
 
-y_beta_indispecies <- function(spe, trt){
+y_beta_indispecies <- function(spe, trt, p.adjust = 'none'){
   # $str是IndVal值, $A是平均丰度，$B是频率：str = sqrt(A * B)
 
   if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt; factor(trt, levels = unique(trt)) -> trt}
 
   indicspecies::multipatt(spe, trt, control = permute::how(nperm = 999), duleg = TRUE) -> indval
   list(indval$str, indval$sign) %>% map(~{.x %>% as.data.frame() %>% rownames_to_column("species")}) -> indval.res
+  indval.res[[2]] %>% mutate(p.value = stats::p.adjust(p.value, method = p.adjust)) -> indval.res[[2]]
   indval.res[[1]] %>% pivot_longer(cols = !species, names_to = "trt", values_to = 'Indval') ->indval.str
   indval.res[[2]] %>% pivot_longer(cols = contains('s.'), names_to = "trt") %>% dplyr::filter(value == 1) %>%
     mutate(trt = gsub('s.', '', trt)) %>% select(species, trt, p.value) %>% merge(indval.str, by = c('species', 'trt'), all = TRUE) %>%
@@ -396,12 +402,15 @@ y_beta_indispecies <- function(spe, trt){
 #' @param trt Grouping vector with one value per `spe` row.
 #' @param show.p Numeric p-value threshold between 0 and 1.
 #' @param show.adonis.pairs Optional character vector of treatment pairs to display.
+#' @param p.adjust P-value adjustment method passed to `pairwiseAdonis` and
+#' [stats::p.adjust()], such as `"fdr"` or `"holm"`; `"none"` returns raw
+#' p-values.
 #' @return A list containing formatted PERMANOVA labels.
 #'
 #' @keywords internal
 #'
 
-yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.adonis.pairs = c('', 'CK')){
+yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.adonis.pairs = c('', 'CK'), p.adjust = 'none'){
 
   yy_check_pkg("pairwiseAdonis", 'pak::pak("pmartinezarbizu/pairwiseAdonis")')
 
@@ -416,9 +425,9 @@ yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.adonis.pairs = c('',
     paste0("R^2", RR[1], "~~italic(p)", RR[2]) -> rr.txt
 
    # pairwise Adonis: adonis2事后检验，两两组间差异
-   pairwiseAdonis::pairwise.adonis(x = spe, factors = trt, sim.function = "vegdist", sim.method = "bray", p.adjust.m = "fdr") -> pair.adonis
+   pairwiseAdonis::pairwise.adonis(x = spe, factors = trt, sim.function = "vegdist", sim.method = "bray", p.adjust.m = p.adjust) -> pair.adonis
 
-   pair.adonis %>% select(pairs, p = p.value) %>% dplyr::filter(p < show.p & grepl(show.adonis.pairs[1], pairs)) -> pair.adonis
+   pair.adonis %>% select(pairs, p = p.adjusted) %>% dplyr::filter(p < show.p & grepl(show.adonis.pairs[1], pairs)) -> pair.adonis
    if(nrow(pair.adonis) > 0){pair.adonis %>%
        mutate(p.sig = ifelse(p < 0.01, " **", ifelse(p < 0.05, " * ", "   "))) %>% mutate(txt = paste0(pairs, p.sig)) %>%
        select(txt) -> pair.txt} else{data.frame(txt = ' ') -> pair.txt}
@@ -433,12 +442,14 @@ yy_adonis_summary <- function(spe, trt, show.p = 0.05, show.adonis.pairs = c('',
 #'
 #' @param model.ord A constrained ordination model returned by vegan, such as
 #' `rda()` or `cca()`.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`; `"none"` returns raw p-values.
 #' @return A list containing formatted test labels and arrow colors.
 #'
 #' @keywords internal
 #'
 
-yy_anova_cca_summary <- function(model.ord){
+yy_anova_cca_summary <- function(model.ord, p.adjust = 'none'){
 
   # Permutation test
   vegan::RsquareAdj(model.ord)$r.squared -> RR; vegan::anova.cca(model.ord)$`Pr(>F)`[1] -> P
@@ -447,7 +458,8 @@ yy_anova_cca_summary <- function(model.ord){
 
   # unique contribution of each variable after accounting for other variables
   vegan::anova.cca(model.ord, by = 'margin') -> cca.env
-  cca.env$`Pr(>F)` %>% .[-length(.)] %>% data.frame(color = .) %>% mutate(color = ifelse(color < .05, "#ef1828", "black")) -> arrow.p
+  cca.env$`Pr(>F)` %>% .[-length(.)] %>% stats::p.adjust(., method = p.adjust) -> cca.env.p
+  data.frame(color = ifelse(cca.env.p < .05, "#ef1828", "black")) -> arrow.p
 
   return(list('rr.txt' = rr.txt, 'arrow.p' = arrow.p))
 }
@@ -459,14 +471,17 @@ yy_anova_cca_summary <- function(model.ord){
 #'
 #' @param model.ord An ordination model returned by vegan.
 #' @param env Environmental data frame with one row per model sample.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`; `"none"` returns raw p-values.
 #' @return A data frame of projected environmental arrows.
 #'
 #' @keywords internal
 #'
 
-yy_envfit_arrow <- function(model.ord, env){
+yy_envfit_arrow <- function(model.ord, env, p.adjust = 'none'){
   vegan::envfit(model.ord, env) -> envfit
-  envfit$vectors$pvals %>% data.frame(color = .) %>% mutate(color = ifelse(color < .05, "#ef1828", "black")) -> arrow.p
+  envfit$vectors$pvals %>% stats::p.adjust(., method = p.adjust) -> envfit.p
+  data.frame(color = ifelse(envfit.p < .05, "#ef1828", "black")) -> arrow.p
   (envfit$vectors$arrows[, 1:2] * envfit$vectors$r*2) %>% data.frame() %>% rownames_to_column('index') %>% cbind(arrow.p) -> arrow.df
   return(arrow.df)
 }
@@ -640,6 +655,8 @@ y_pca_plot <- function(spe, trt, show.arrow = TRUE, ...){
 #' @param env Optional environmental data frame with one row per `spe` sample.
 #' @param show.p Numeric p-value threshold between 0 and 1.
 #' @param show.adonis.pairs Optional character vector of treatment pairs to display.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`; `"none"` returns raw p-values.
 #' @param rr.loc Numeric vector of length two giving panel-relative x/y label
 #' coordinates.
 #' @param rr.inc Numeric panel-relative R-squared label-spacing increment.
@@ -659,14 +676,14 @@ y_pca_plot <- function(spe, trt, show.arrow = TRUE, ...){
 #'
 
 y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.adonis.pairs = '',
-                        rr.loc = c(.02, .98), rr.inc = .08, pair.inc = .06, ...){
+                        rr.loc = c(.02, .98), rr.inc = .08, pair.inc = .06, p.adjust = 'none', ...){
 
     if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt}
     PCoA <- vegan::vegdist(spe, method = "bray") %>% stats::cmdscale(., k = 3, eig = TRUE)
       PCoA$points[, 1:2] %>% cbind.data.frame(., trt) -> point.df
-      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.adonis.pairs = show.adonis.pairs) -> adonis.txt
+      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.adonis.pairs = show.adonis.pairs, p.adjust = p.adjust) -> adonis.txt
 
-    if(!is.null(env)){yy_envfit_arrow(PCoA, vegan::decostand(env, "standardize")) -> arrow.df} else{NULL -> arrow.df}
+    if(!is.null(env)){yy_envfit_arrow(PCoA, vegan::decostand(env, "standardize"), p.adjust = p.adjust) -> arrow.df} else{NULL -> arrow.df}
 
     yy_ord_plot(point.df, arrow.df, PCoA$eig, rr.txt = adonis.txt$rr.txt, rr.loc = rr.loc, rr.inc = rr.inc,
                 pair.txt = adonis.txt[[2]]$txt, pair.inc = pair.inc, lab.xy = 'PCoA', ...) %>% return()
@@ -682,6 +699,8 @@ y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.adonis.pairs =
 #' @param env Optional environmental data frame with one row per `spe` sample.
 #' @param show.p Numeric p-value threshold between 0 and 1.
 #' @param show.adonis.pairs Optional character vector of treatment pairs to display.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`; `"none"` returns raw p-values.
 #' @param rr.loc Numeric vector of length two giving panel-relative x/y label
 #' coordinates.
 #' @param rr.inc Numeric panel-relative R-squared label-spacing increment.
@@ -696,14 +715,14 @@ y_pcoa_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.adonis.pairs =
 #'
 
 y_nmds_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.adonis.pairs = '',
-                        rr.loc = c(.02, .98), rr.inc = .08, pair.inc = .06, ...){
+                        rr.loc = c(.02, .98), rr.inc = .08, pair.inc = .06, p.adjust = 'none', ...){
 
     if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt}
     NMDS <- vegan::metaMDS(spe, distance = 'bray', k = 3, trymax = 100)
       NMDS$points[, 1:2] %>% cbind.data.frame(., trt) -> point.df
-      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.adonis.pairs = show.adonis.pairs) -> adonis.txt
+      yy_adonis_summary(spe = spe, trt = trt, show.p = show.p, show.adonis.pairs = show.adonis.pairs, p.adjust = p.adjust) -> adonis.txt
 
-    if(is.null(env) == FALSE){yy_envfit_arrow(NMDS, vegan::decostand(env, "standardize")) -> arrow.df} else{NULL -> arrow.df}
+    if(is.null(env) == FALSE){yy_envfit_arrow(NMDS, vegan::decostand(env, "standardize"), p.adjust = p.adjust) -> arrow.df} else{NULL -> arrow.df}
 
     yy_ord_plot(point.df, arrow.df, eig = NULL, rr.txt = adonis.txt$rr.txt, rr.loc = rr.loc, rr.inc = rr.inc,
                 pair.txt = adonis.txt[[2]]$txt, pair.inc = pair.inc, lab.xy = 'NMDS', ...) +
@@ -722,6 +741,8 @@ y_nmds_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.adonis.pairs =
 #' @param env.condition Optional environmental data frame used as conditioning
 #' variables in partial ordination.
 #' @param show.arrow Arrow type: `"biplot"` or `"envfit"`.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`; `"none"` returns raw p-values.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
 #' `cols`, `shape`, `n.mark`, `show.point`, `show.density`, `rr.loc`, or
 #' `rr.inc`.
@@ -736,7 +757,7 @@ y_nmds_plot <- function(spe, trt, env = NULL, show.p = 0.05, show.adonis.pairs =
 #' @export
 #'
 
-y_rda_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('biplot', 'envfit'), ...){
+y_rda_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('biplot', 'envfit'), p.adjust = 'none', ...){
     # env are variables of constraining/focus; env.condition = env[3:5, ] is the condition/covariates(partial-RDA)
     # envfit is ok, but biplot are precise (more strict in p-value). where env.condition should not appear as arrows.
     if(vegan::decorana(spe)$rproj[1] > 4){warning('0_o| DCA1 > 4 you should use CCA instead of RDA')}
@@ -752,9 +773,9 @@ y_rda_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('bipl
 
       RDA$CCA$u[, 1:2] %>% cbind.data.frame(., trt) -> point.df
       RDA$CCA$biplot[, 1:2] %>% data.frame() %>% rownames_to_column('index') -> arrow.df
-      yy_anova_cca_summary(RDA) -> anova.cca.res
+      yy_anova_cca_summary(RDA, p.adjust = p.adjust) -> anova.cca.res
 
-    if(show.arrow[1] == 'envfit'){yy_envfit_arrow(RDA, env) -> arrow.df} else {anova.cca.res$arrow.p %>% cbind(arrow.df, .) -> arrow.df}
+    if(show.arrow[1] == 'envfit'){yy_envfit_arrow(RDA, env, p.adjust = p.adjust) -> arrow.df} else {anova.cca.res$arrow.p %>% cbind(arrow.df, .) -> arrow.df}
 
     yy_ord_plot(point.df, arrow.df, RDA$CCA$eig, rr.txt = anova.cca.res$rr.txt, lab.xy = 'RDA', ...) %>%
     return()
@@ -772,6 +793,8 @@ y_rda_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('bipl
 #' @param env.condition Optional environmental data frame used as conditioning
 #' variables in partial ordination.
 #' @param show.arrow Arrow type: `"biplot"` or `"envfit"`.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`; `"none"` returns raw p-values.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
 #' `cols`, `shape`, `n.mark`, `show.point`, `show.density`, `rr.loc`, or
 #' `rr.inc`.
@@ -781,7 +804,7 @@ y_rda_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('bipl
 #' @export
 #'
 
-y_cca_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('biplot', 'envfit'), ...){
+y_cca_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('biplot', 'envfit'), p.adjust = 'none', ...){
 
     if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt}
     vegan::decostand(env, "standardize") -> env; # here, raw spe is Must!
@@ -794,9 +817,9 @@ y_cca_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('bipl
 
       CCA$CCA$u[, 1:2] %>% cbind.data.frame(., trt) -> point.df
       CCA$CCA$biplot[, 1:2] %>% data.frame() %>% rownames_to_column('index') -> arrow.df
-      yy_anova_cca_summary(CCA) -> anova.cca.res
+      yy_anova_cca_summary(CCA, p.adjust = p.adjust) -> anova.cca.res
 
-    if(show.arrow[1] == 'envfit'){yy_envfit_arrow(CCA, env) -> arrow.df} else {anova.cca.res$arrow.p %>% cbind(arrow.df, .) -> arrow.df}
+    if(show.arrow[1] == 'envfit'){yy_envfit_arrow(CCA, env, p.adjust = p.adjust) -> arrow.df} else {anova.cca.res$arrow.p %>% cbind(arrow.df, .) -> arrow.df}
 
     yy_ord_plot(point.df, arrow.df, CCA$CCA$eig, rr.txt = anova.cca.res$rr.txt, lab.xy = 'CCA', ...) %>%
     return()
@@ -813,6 +836,8 @@ y_cca_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('bipl
 #' @param env.condition Optional environmental data frame used as conditioning
 #' variables in partial ordination.
 #' @param show.arrow Arrow type: `"biplot"` or `"envfit"`.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`; `"none"` returns raw p-values.
 #' @param ... Additional arguments passed to [yy_ord_plot()], including
 #' `cols`, `shape`, `n.mark`, `show.point`, `show.density`, `rr.loc`, or
 #' `rr.inc`.
@@ -822,7 +847,7 @@ y_cca_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('bipl
 #' @export
 #'
 
-y_db_rda_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('biplot', 'envfit'), ...){
+y_db_rda_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('biplot', 'envfit'), p.adjust = 'none', ...){
 
     if(missing(trt)){str_remove_all(row.names(spe), "\\d+") -> trt}
     vegan::vegdist(spe, "bray") -> dist; vegan::decostand(env, "standardize") -> env
@@ -835,9 +860,9 @@ y_db_rda_plot <- function(spe, trt, env, env.condition = NULL, show.arrow = c('b
 
     dbRDA$CCA$u[, 1:2] %>% cbind.data.frame(., trt) -> point.df
     dbRDA$CCA$biplot[, 1:2] %>% data.frame() %>% rownames_to_column('index') -> arrow.df
-    yy_anova_cca_summary(dbRDA) -> anova.cca.res
+    yy_anova_cca_summary(dbRDA, p.adjust = p.adjust) -> anova.cca.res
 
-    if(show.arrow[1] == 'envfit'){yy_envfit_arrow(dbRDA, env) -> arrow.df} else {anova.cca.res$arrow.p %>% cbind(arrow.df, .) -> arrow.df}
+    if(show.arrow[1] == 'envfit'){yy_envfit_arrow(dbRDA, env, p.adjust = p.adjust) -> arrow.df} else {anova.cca.res$arrow.p %>% cbind(arrow.df, .) -> arrow.df}
 
     yy_ord_plot(point.df, arrow.df, dbRDA$CCA$eig, rr.txt = anova.cca.res$rr.txt, lab.xy = 'db-RDA', ...) %>%
       return()

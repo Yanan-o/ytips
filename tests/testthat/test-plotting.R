@@ -47,6 +47,42 @@ test_that("plotting exposes consistent line and point arguments", {
     names(formals(y_fit_addline))))
 })
 
+test_that("spacers do not affect shared axes or panel titles", {
+  p <- ggplot2::ggplot(mtcars, ggplot2::aes(wt, mpg)) + ggplot2::geom_point()
+  invisible(capture.output(
+    result <- y_ggsave(
+      list(p, p, p, p),
+      spacer = 2,
+      x.axis = FALSE,
+      y.axis = FALSE,
+      x.lab = FALSE,
+      y.lab = FALSE,
+      title.p = letters[1:4]
+    )
+  ))
+
+  expect_s3_class(result[[2]], "spacer")
+  expect_true(inherits(result[[1]]$theme$axis.text.x, "element_blank"))
+  expect_false(inherits(result[[1]]$theme$axis.text.y, "element_blank"))
+  expect_true(inherits(result[[3]]$theme$axis.text.x, "element_blank"))
+  expect_false(inherits(result[[3]]$theme$axis.text.y, "element_blank"))
+  expect_false(inherits(result[[4]]$theme$axis.text.x, "element_blank"))
+  expect_true(inherits(result[[4]]$theme$axis.text.y, "element_blank"))
+  expect_false(inherits(result[[5]]$theme$axis.text.x, "element_blank"))
+  expect_false(inherits(result[[5]]$theme$axis.text.y, "element_blank"))
+  expect_equal(vapply(c(1, 3, 4, 5), function(i) result[[i]]$labels$title, character(1)),
+    letters[1:4])
+
+  invisible(capture.output(
+    trailing <- y_ggsave(list(p, p, p, p), spacer = 5, x.axis = FALSE)
+  ))
+  expect_true(inherits(trailing[[1]]$theme$axis.text.x, "element_blank"))
+  expect_true(inherits(trailing[[2]]$theme$axis.text.x, "element_blank"))
+  expect_false(inherits(trailing[[3]]$theme$axis.text.x, "element_blank"))
+  expect_false(inherits(trailing[[4]]$theme$axis.text.x, "element_blank"))
+  expect_s3_class(trailing[[5]], "spacer")
+})
+
 test_that("y_corrplot handles negative-only limits", {
   df <- data.frame(
     name_x = rep(c("a", "b"), each = 2),

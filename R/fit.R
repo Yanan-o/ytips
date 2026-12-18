@@ -319,6 +319,8 @@ y_fit_model_avg <- function(fit, fig.name = NULL){
 #' @param coord.flip Logical; `TRUE` flips plot coordinates.
 #' @param output `"p"` returns the plot; another value returns a list with
 #' importance results and the plot.
+#' @param p.adjust P-value adjustment method passed to [stats::p.adjust()],
+#' such as `"fdr"` or `"holm"`; `"none"` returns raw p-values.
 #' @return A ggplot object or a list containing importance results.
 #'
 #' @family model-select
@@ -326,7 +328,7 @@ y_fit_model_avg <- function(fit, fig.name = NULL){
 #'
 
 y_random_forest_plot <- function(df, x = "", y = "", x.group = NULL, sort = FALSE, n.top = 9,
-                      fig.name = NULL, cols = NULL, coord.flip = TRUE, output = "p"){
+                      fig.name = NULL, cols = NULL, coord.flip = TRUE, output = "p", p.adjust = 'none'){
 
     yy_check_random_forest_dependencies()
 
@@ -337,6 +339,7 @@ y_random_forest_plot <- function(df, x = "", y = "", x.group = NULL, sort = FALS
     randomForest::randomForest(RF_formula, data = df_RF, ntree = 999, importance = TRUE) %>% capture.output() %>% data.frame() %>% .[9, 1] -> RR
 
     RF_fit %>% rfPermute::importance() %>% round(3) %>% data.frame() %>% rownames_to_column("name_x") %>%
+      mutate(X.IncMSE.pval = stats::p.adjust(X.IncMSE.pval, method = p.adjust)) %>%
       mutate(p.sig = cut(X.IncMSE.pval, breaks = c(-Inf, .01, .05, Inf), labels = c("**", "*", " ")) ) %>%
       mutate(name_x = factor(name_x, levels = x)) %>% arrange(name_x) -> RF.result; RF.result -> df_p
 

@@ -4,7 +4,13 @@
 \alias{yy_adonis_summary}
 \title{Run PERMANOVA and format the result}
 \usage{
-yy_adonis_summary(spe, trt, show.p = 0.05, show.adonis.pairs = c("", "CK"))
+yy_adonis_summary(
+  spe,
+  trt,
+  show.p = 0.05,
+  show.adonis.pairs = c("", "CK"),
+  p.adjust = "none"
+)
 }
 \arguments{
 \item{spe}{Numeric community matrix; samples are rows and taxa are columns.}
@@ -14,6 +20,10 @@ yy_adonis_summary(spe, trt, show.p = 0.05, show.adonis.pairs = c("", "CK"))
 \item{show.p}{Numeric p-value threshold between 0 and 1.}
 
 \item{show.adonis.pairs}{Optional character vector of treatment pairs to display.}
+
+\item{p.adjust}{P-value adjustment method passed to \code{pairwiseAdonis} and
+\code{\link[stats:p.adjust]{stats::p.adjust()}}, such as \code{"fdr"} or \code{"holm"}; \code{"none"} returns raw
+p-values.}
 }
 \value{
 A list containing formatted PERMANOVA labels.

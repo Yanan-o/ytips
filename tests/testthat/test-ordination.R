@@ -30,6 +30,46 @@ test_that("ordination forwarding signatures are explicit", {
     nmds.args))
 })
 
+test_that("p.adjust defaults to none and adjusts stored p-values", {
+  adjusted <- list(
+    y_beta_simper = y_beta_simper,
+    y_beta_indispecies = y_beta_indispecies,
+    y_pcoa_plot = y_pcoa_plot,
+    y_nmds_plot = y_nmds_plot,
+    y_rda_plot = y_rda_plot,
+    y_cca_plot = y_cca_plot,
+    y_db_rda_plot = y_db_rda_plot
+  )
+  expect_true(all(vapply(adjusted, function(x) identical(formals(x)$p.adjust, "none"), logical(1))))
+  expect_identical(formals(ytips:::yy_adonis_summary)$p.adjust, "none")
+
+  skip_if_not_installed("vegan")
+  set.seed(1)
+  spe <- matrix(stats::rpois(60, 3), nrow = 12, ncol = 5,
+    dimnames = list(paste0("s", 1:12), paste0("sp", 1:5)))
+  env <- data.frame(a = stats::rnorm(12), b = stats::rnorm(12), c = stats::rnorm(12))
+  ord <- vegan::rda(spe ~ ., data = env)
+
+  expect_named(ytips:::yy_anova_cca_summary(ord, p.adjust = "none")$arrow.p, "color")
+  expect_length(ytips:::yy_envfit_arrow(ord, env, p.adjust = "none"), 4)
+})
+
+test_that("indicator species p-values are adjusted in place", {
+  skip_if_not_installed("indicspecies")
+  set.seed(11)
+  spe <- matrix(stats::rpois(60, 3), nrow = 12, ncol = 5,
+    dimnames = list(paste0("s", 1:12), paste0("sp", 1:5)))
+  trt <- rep(c("A", "B", "C"), each = 4)
+  set.seed(2)
+  raw <- y_beta_indispecies(spe, trt, p.adjust = "none")
+  set.seed(2)
+  corrected <- y_beta_indispecies(spe, trt, p.adjust = "bonferroni")
+
+  expect_false("p.adjusted" %in% names(corrected$indval.res))
+  expect_equal(corrected$indval.res$p.value,
+    stats::p.adjust(raw$indval.res$p.value, method = "bonferroni"))
+})
+
 test_that("Price equation plotting uses default colors", {
   spe <- matrix(
     c(1, 2, 0, 1, 3, 1), nrow = 3,

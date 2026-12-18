@@ -4,12 +4,15 @@
 \alias{yy_envfit_arrow}
 \title{Calculate ordination environment arrows}
 \usage{
-yy_envfit_arrow(model.ord, env)
+yy_envfit_arrow(model.ord, env, p.adjust = "none")
 }
 \arguments{
 \item{model.ord}{An ordination model returned by vegan.}
 
 \item{env}{Environmental data frame with one row per model sample.}
+
+\item{p.adjust}{P-value adjustment method passed to \code{\link[stats:p.adjust]{stats::p.adjust()}},
+such as \code{"fdr"} or \code{"holm"}; \code{"none"} returns raw p-values.}
 }
 \value{
 A data frame of projected environmental arrows.

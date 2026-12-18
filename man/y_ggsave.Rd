@@ -38,17 +38,21 @@ y_ggsave(
 
 \item{height}{Numeric figure height in inches.}
 
-\item{spacer}{Optional integer positions at which to insert blank panels.}
+\item{spacer}{Optional integer positions at which to insert blank panels.
+Spacer cells do not affect shared-axis or title placement.}
 
 \item{xlim, ylim}{Optional numeric vectors of length two for shared axis limits.}
 
-\item{x.axis, y.axis}{Logical; \code{FALSE} removes axis text and ticks.}
+\item{x.axis, y.axis}{Logical; \code{FALSE} removes axis text and ticks from all
+but the bottom-most or left-most real panels.}
 
-\item{x.lab, y.lab}{Logical; \code{FALSE} removes axis titles.}
+\item{x.lab, y.lab}{Logical; \code{FALSE} removes axis titles from all but the
+bottom-most or left-most real panels.}
 
 \item{lab.collect}{Patchwork axis-title collection setting.}
 
-\item{title.p}{Optional character vector of panel titles.}
+\item{title.p}{Optional character vector of titles assigned to real panels
+in order.}
 
 \item{tag.levels}{Optional panel-label scheme accepted by patchwork.}
 

@@ -286,6 +286,10 @@ test_that("y_fit_estplot adds the selected model criterion", {
   expect_length(plot$layers[[length(plot$layers)]]$geom_params$grob$label, 1)
 })
 
+test_that("y_random_forest_plot defaults to raw p-values", {
+  expect_identical(formals(y_random_forest_plot)$p.adjust, "none")
+})
+
 test_that("y_fit_classplot accepts a grouping data frame", {
   fit <- stats::lm(mpg ~ factor(cyl), data = mtcars)
   group_map <- data.frame(
