@@ -13,13 +13,13 @@ model object.}
 \item{diagnostics}{Logical; \code{TRUE} draws DHARMa residual diagnostics.}
 }
 \value{
-A list with \code{df}, \code{name_y}, \code{name_x}, \code{Est.txt}, \code{rr}, \code{aic} and
-\code{joint.test}. \code{rr} contains numeric R-squared values in \code{rr} (\code{R2} for
-ordinary models and \code{Rm}/\code{Rc} for mixed models) and formatted labels in
-\code{rr.txt}. \code{aic} contains numeric model criteria in \code{aic} (\code{AICc}, \code{AIC} and
-\code{BIC}) and formatted labels in \code{aic.txt}. \code{joint.test} contains model-term
-joint tests with a formatted \code{p.txt} column, or \code{NULL} when the model does
-not support the calculation.
+A list with \code{df}, \code{name}, \code{Est.txt}, \code{rr}, \code{aic} and \code{joint.test}.
+\code{name} contains response and predictor names in \code{x} and \code{y}. \code{rr} contains
+numeric R-squared values in \code{rr} (\code{R2} for ordinary models and \code{Rm}/\code{Rc} for
+mixed models) and formatted labels in \code{rr.txt}. \code{aic} contains numeric model
+criteria in \code{aic} (\code{AICc}, \code{AIC} and \code{BIC}) and formatted labels in \code{aic.txt}.
+\code{joint.test} contains model-term joint tests with a formatted \code{p.txt} column,
+or \code{NULL} when the model does not support the calculation.
 }
 \description{
 Extracts model data, fixed-effect estimates and R-squared values

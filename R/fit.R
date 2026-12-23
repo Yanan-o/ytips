@@ -59,13 +59,13 @@ y_is_outlier <- function(x, multiplier = 3, action = c("flag", "na", "winsorize"
 #' @param fit A fitted `lm`, `glm`, `lmer`, `glmer`, `glmmTMB` or `brmsfit`
 #' model object.
 #' @param diagnostics Logical; `TRUE` draws DHARMa residual diagnostics.
-#' @return A list with `df`, `name_y`, `name_x`, `Est.txt`, `rr`, `aic` and
-#' `joint.test`. `rr` contains numeric R-squared values in `rr` (`R2` for
-#' ordinary models and `Rm`/`Rc` for mixed models) and formatted labels in
-#' `rr.txt`. `aic` contains numeric model criteria in `aic` (`AICc`, `AIC` and
-#' `BIC`) and formatted labels in `aic.txt`. `joint.test` contains model-term
-#' joint tests with a formatted `p.txt` column, or `NULL` when the model does
-#' not support the calculation.
+#' @return A list with `df`, `name`, `Est.txt`, `rr`, `aic` and `joint.test`.
+#' `name` contains response and predictor names in `x` and `y`. `rr` contains
+#' numeric R-squared values in `rr` (`R2` for ordinary models and `Rm`/`Rc` for
+#' mixed models) and formatted labels in `rr.txt`. `aic` contains numeric model
+#' criteria in `aic` (`AICc`, `AIC` and `BIC`) and formatted labels in `aic.txt`.
+#' `joint.test` contains model-term joint tests with a formatted `p.txt` column,
+#' or `NULL` when the model does not support the calculation.
 #'
 #' @examples
 #' fit <- lm(mpg ~ wt + hp, data = mtcars)
@@ -123,7 +123,7 @@ y_fit_summary <- function(fit, diagnostics = FALSE){
     if(!is.null(joint.test)){joint.test %>% as.data.frame() %>%
       mutate(p.txt = ifelse(p.value < .01, "~`<`~0.01", paste0("~`=`~", formatC(p.value, format = "f", digits = 2))) %>% paste0("italic(p)", .)) -> joint.test}
 
-   list('df' = df, "name_y" = name_y, "name_x" = name_x, "Est.txt" = Est.txt, "rr" = rr, "aic" = aic, "joint.test" = joint.test)
+   list('df' = df, "name" = list("x" = name_x, "y" = name_y), "Est.txt" = Est.txt, "rr" = rr, "aic" = aic, "joint.test" = joint.test)
  }
 
 
@@ -145,13 +145,13 @@ y_fit_summary <- function(fit, diagnostics = FALSE){
 
 y_fit_msetable <- function(fit, digits = 2, show = c("est", "mse")){
 
-  fit %>% y_fit_summary() -> fit_res; fit_res$name_x[1] -> name_x
+  fit %>% y_fit_summary() -> fit_res; fit_res$name$x[1] -> name_x
   names(attr(stats::model.matrix(fit), "contrasts")) -> contrast_terms
-  is_categorical <- length(fit_res$name_x) == 1 && (is.factor(fit_res$df[[name_x]]) || is.character(fit_res$df[[name_x]]) ||
+  is_categorical <- length(fit_res$name$x) == 1 && (is.factor(fit_res$df[[name_x]]) || is.character(fit_res$df[[name_x]]) ||
     any(vapply(contrast_terms, function(term){name_x %in% all.vars(stats::as.formula(paste0("~", term)))}, logical(1))))
 
   if(is_categorical){
-    data.frame(y = fit_res$df[[fit_res$name_y]], x = fit_res$df[[name_x]]) %>%
+    data.frame(y = fit_res$df[[fit_res$name$y]], x = fit_res$df[[fit_res$name$x]]) %>%
       group_by(x) %>% reframe(mean = mean(y, na.rm = TRUE), se = sd(y, na.rm = TRUE)/sqrt(sum(!is.na(y)))) -> mse }
 
   if(show[1] == "mse"){

@@ -77,7 +77,7 @@ y_fit_estplot <- function(fit, show.random.forest = FALSE, show.aicc = c('AICc',
   y_add_labels(p, c(rr.txt, aicc.txt), rr.loc, rr.inc) -> p
 
   if(show.random.forest){ fit.res$df -> df
-    y_random_forest_plot(y = fit.res$name_y, x = fit.res$name_x, df = df, sort = FALSE, output = 'all') -> RF.res
+    y_random_forest_plot(y = fit.res$name$y, x = fit.res$name$x, df = df, sort = FALSE, output = 'all') -> RF.res
 
     RF.res$RF.result %>% select(x = name_x, X.IncMSE) %>% merge(df.p, ., by = "x", sort = F, all.x = T) %>%
       mutate(X.IncMSE2 = X.IncMSE/max(X.IncMSE)*(max(df.p$Q97.5))) -> df.p.RF
@@ -183,9 +183,9 @@ y_fit_classplot <- function(fit, plot = 'box', pairwise = TRUE, p.adjust = 'defa
      yy_check_pkg("car"); if(isTRUE(pairwise)){yy_check_pkg("rcompanion")}
 
      fit %>% y_fit_summary() -> fit.res;
-     fit.res$rr$rr.txt -> rr.txt; fit.res$name_x[1] -> name_x; fit.res$df %>% arrange(across(all_of(name_x))) -> df.0
+     fit.res$rr$rr.txt -> rr.txt; fit.res$name$x[1] -> name_x; fit.res$df %>% arrange(across(all_of(name_x))) -> df.0
      if(!is.null(group)){if(is.character(group)){df.0[[group]] -> df.0$'group'} else{group[match(df.0[[name_x]], group[,1]), 2] -> df.0$'group'}}
-     rename(df.0, y = all_of(fit.res$name_y), x = all_of(name_x)) -> df; group_by(df, x) %>% reframe(max.y = max(y), mean.y = mean(y)) -> df_m
+     rename(df.0, y = all_of(fit.res$name$y), x = all_of(name_x)) -> df; group_by(df, x) %>% reframe(max.y = max(y), mean.y = mean(y)) -> df_m
 
      # p.sig & model P
       if(p.adjust == 'default'){ifelse(pairwise, 'tukey', 'dunnett') -> p.adjust}
@@ -212,7 +212,7 @@ y_fit_classplot <- function(fit, plot = 'box', pairwise = TRUE, p.adjust = 'defa
          if(nrow(Est.txt) > 0){for(j in 1:nrow(Est.txt)){Est.txt[, "yposition"][j] = max(df$y) + j*(ymax - max(df$y))/nrow(Est.txt)}}
          c(.7, .9) -> rr.loc }
 
-    c(fit.res$name_y, name_x, if("group" %in% names(df.0)){"group"}) -> plot_vars
+    c(fit.res$name$y, name_x, if("group" %in% names(df.0)){"group"}) -> plot_vars
     y_classplot(df.0[, plot_vars, drop = FALSE], plot = plot, ...) -> p; y_add_labels(p, rr.txt[[1]], rr.loc, rr.inc) -> p
 
     if(pairwise){p + geom_text(data = Est.txt, aes(x = x, y = yposition, label = p.sig), hjust = .5, size = 3) -> p
@@ -257,11 +257,11 @@ y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size =
    # fit.list: a list includes multiple fit and each fit can be crafted as a line (name of sub-list is the line_name)
 
     if(class(fit.list)[1] == 'list'){
-      fit.list %>% map(y_fit_summary) -> fit.res; c(fit.res[[1]]$name_y, fit.res[[1]]$name_x[1]) -> name_vars
+      fit.list %>% map(y_fit_summary) -> fit.res; c(fit.res[[1]]$name$y, fit.res[[1]]$name$x[1]) -> name_vars
 
       purrr::map2(fit.res, fit.list, ~{fit_res <- .x;
-        fit_res$df %>% select(y = all_of(fit_res$name_y), x = all_of(fit_res$name_x[1]))}) %>% bind_rows(.id = 'line') -> df_fit
-      purrr::map2(fit.list, fit.res, ~{name_x <- .y$name_x[1];
+        fit_res$df %>% select(y = all_of(fit_res$name$y), x = all_of(fit_res$name$x[1]))}) %>% bind_rows(.id = 'line') -> df_fit
+      purrr::map2(fit.list, fit.res, ~{name_x <- .y$name$x[1];
         y_fit_predict(.x, newdata = 'grid') %>% select(all_of(c(name_x, 'ypre', 'ypre.Q2.5', 'ypre.Q97.5'))) %>%
         rename(x = all_of(name_x))}) %>% bind_rows(.id = 'line') -> df_pre
 
@@ -269,7 +269,7 @@ y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size =
       map(fit.res, "rr") %>% map("rr.txt") %>% imap(~data.frame(line = .y, txt = paste0(.x[,1], collapse = '~~'))) %>%
         bind_rows() %>% dplyr::left_join(P, by = 'line') %>% mutate(txt = paste0(txt, '~~', P.txt)) -> df_txt0
     } else{
-      fit.list %>% y_fit_summary() -> fit.res; c(fit.res$name_y, fit.res$name_x[1]) -> name_vars
+      fit.list %>% y_fit_summary() -> fit.res; c(fit.res$name$y, fit.res$name$x[1]) -> name_vars
       fit.res$df %>% select(y = all_of(name_vars[1]), x = all_of(name_vars[2])) %>% mutate(line = 'line') -> df_fit
       y_fit_predict(fit.list, newdata = 'grid') %>% select(all_of(c(name_vars[2], 'ypre', 'ypre.Q2.5', 'ypre.Q97.5'))) %>%
         rename(x = all_of(name_vars[2])) %>% mutate(line = 'line') -> df_pre
@@ -322,7 +322,7 @@ y_fit_addline <- function(plot, fit, cols = '#FF0000', line.width = 1, line.alph
                           show.se = FALSE, txt = NULL, txt.cols = '#FF0000', txt.size = 8, txt.position = NULL){
 
     fit %>% y_fit_summary() -> fit.res
-    fit %>% y_fit_predict(newdata = 'grid') %>% rename(x = all_of(fit.res$name_x[1])) -> df_pre
+    fit %>% y_fit_predict(newdata = 'grid') %>% rename(x = all_of(fit.res$name$x[1])) -> df_pre
     fit.res$Est.txt %>% select(Estimate, p, p.sig) -> txt0
 
     if(is.null(txt)){txt0$p.sig -> txt} else{ txt -> txt}
@@ -358,7 +358,7 @@ y_fit_surface_plot <- function(fit, fig.name = NULL, fill.lim = NULL, cols = c("
     # fits are same to y_fit_summary, but only two x permits
 
     fit %>% y_fit_summary() -> fit.res; fit.res$df -> df
-    fit.res$name_y -> y; fit.res$name_x[1] -> x1; fit.res$name_x[2] -> x2
+    fit.res$name$y -> y; fit.res$name$x[1] -> x1; fit.res$name$x[2] -> x2
     if(is.null(fig.name)){c(y, x1, x2) -> fig_name} else{fig.name[match(c(y, x1, x2), fig.name[,1]), 2] -> fig_name}
 
     y_fit_predict(fit, newdata = 'grid') %>% rename(x1 = all_of(x1), x2 = all_of(x2)) -> df_pre.xx
@@ -410,7 +410,7 @@ y_fit_surface_plot <- function(fit, fig.name = NULL, fill.lim = NULL, cols = c("
 
 y_fit_partial_plot <- function(fit, x.fixed = "", fig.name = NULL, ...){
 
-  fit %>% y_fit_summary() -> fit.res; fit.res$df -> df; fit.res$name_y -> y
+  fit %>% y_fit_summary() -> fit.res; fit.res$df -> df; fit.res$name$y -> y
   stats::update(fit, formula. = stats::as.formula(paste0('. ~ . - ', x.fixed))) -> fit1
   stats::update(fit1, formula. = stats::as.formula(paste0(x.fixed, ' ~ .'))) -> fit2
 

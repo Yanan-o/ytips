@@ -6,9 +6,9 @@ test_that("y_fit_summary returns model information", {
   result <- y_fit_summary(fit)
 
   expect_type(result, "list")
-  expect_named(result, c("df", "name_y", "name_x", "Est.txt", "rr", "aic", "joint.test"))
-  expect_identical(result$name_y, "mpg")
-  expect_identical(result$name_x, c("wt", "hp"))
+  expect_named(result, c("df", "name", "Est.txt", "rr", "aic", "joint.test"))
+  expect_identical(result$name$y, "mpg")
+  expect_identical(result$name$x, c("wt", "hp"))
   expect_equal(nrow(result$Est.txt), 2)
   expect_named(result$rr, c("rr", "rr.txt"))
   expect_equal(result$rr$rr$R2, summary(fit)$r.squared)
@@ -30,8 +30,8 @@ test_that("y_fit_summary does not depend on model-data column positions", {
   df <- mtcars[, c("wt", "hp", "mpg")]
   result <- y_fit_summary(stats::lm(mpg ~ wt + hp, data = df))
 
-  expect_identical(result$name_y, "mpg")
-  expect_identical(result$name_x, c("wt", "hp"))
+  expect_identical(result$name$y, "mpg")
+  expect_identical(result$name$x, c("wt", "hp"))
   expect_equal(nrow(result$Est.txt), 2)
 })
 
