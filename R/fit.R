@@ -58,11 +58,14 @@ y_is_outlier <- function(x, multiplier = 3, action = c("flag", "na", "winsorize"
 #'
 #' @param fit A fitted `lm`, `glm`, `lmer`, `glmer`, `glmmTMB` or `brmsfit`
 #' model object.
-#' @return A list with `df`, `name_y`, `name_x`, `Est.txt`, numeric R-squared
-#' values in `rr`, formatted labels in `rr.txt`, numeric model criteria in
-#' `AIC`, and formatted criterion labels in `AIC.txt`. `rr` contains `R2` for
-#' ordinary models and `Rm`/`Rc` for mixed models. `AIC` and `AIC.txt` contain
-#' `AICc`, `AIC` and `BIC`.
+#' @param diagnostics Logical; `TRUE` draws DHARMa residual diagnostics.
+#' @return A list with `df`, `name_y`, `name_x`, `Est.txt`, `rr`, `aic` and
+#' `joint.test`. `rr` contains numeric R-squared values in `rr` (`R2` for
+#' ordinary models and `Rm`/`Rc` for mixed models) and formatted labels in
+#' `rr.txt`. `aic` contains numeric model criteria in `aic` (`AICc`, `AIC` and
+#' `BIC`) and formatted labels in `aic.txt`. `joint.test` contains model-term
+#' joint tests with a formatted `p.txt` column, or `NULL` when the model does
+#' not support the calculation.
 #'
 #' @examples
 #' fit <- lm(mpg ~ wt + hp, data = mtcars)
@@ -72,7 +75,11 @@ y_is_outlier <- function(x, multiplier = 3, action = c("flag", "na", "winsorize"
 #' @export
 #'
 
-y_fit_summary <- function(fit){
+y_fit_summary <- function(fit, diagnostics = FALSE){
+
+  if(diagnostics){yy_check_pkg("DHARMa")}
+  if(diagnostics){DHARMa::simulateResiduals(fittedModel = fit, n = 300) %>% plot()}
+  # Model-fit plot; black points should follow the red line.
 
     insight::get_data(fit) -> df
     insight::find_response(fit)[1] -> name_y
@@ -104,10 +111,19 @@ y_fit_summary <- function(fit){
     map(RR, ~{.x = ifelse(.x < 0.01, "~`<`~0.01", paste0("~`=`~", formatC(.x, format = "f", digits = 2)))}) %>% bind_cols() -> RR
     if(inherits(fit, 'lm')|length(RR) == 1){paste0("R^2", RR[[1]]) -> rr.txt; data.frame('R2' = R2[1]) -> R2} else{
       rbind(paste0("R[m]^2", RR[[2]]), paste0("R[c]^2", RR[[1]])) -> rr.txt; data.frame('Rm' = R2[2], 'Rc' = R2[1]) -> R2};
+    list("rr" = R2, "rr.txt" = data.frame(rr.txt = rr.txt)) -> rr
 
-   data.frame('AICc' = MuMIn::AICc(fit), 'AIC' = stats::AIC(fit), 'BIC' = stats::BIC(fit)) -> AIC
-   AIC %>% imap(~paste0(.y, "~`=`~", formatC(.x, format = "f", digits = 2))) %>% bind_cols() -> AIC.txt
-   list('df' = df, "name_y" = name_y, "name_x" = name_x, "Est.txt" = Est.txt, "rr" = R2, "rr.txt" = data.frame(rr.txt = rr.txt), "AIC" = AIC, "AIC.txt" = AIC.txt)
+    # AICc
+    data.frame('AICc' = MuMIn::AICc(fit), 'AIC' = stats::AIC(fit), 'BIC' = stats::BIC(fit)) -> AIC
+    AIC %>% imap(~paste0(.y, "~`=`~", formatC(.x, format = "f", digits = 2))) %>% bind_cols() -> AIC.txt
+    list("aic" = AIC, "aic.txt" = AIC.txt) -> aic
+
+    # joint test
+    tryCatch(emmeans::joint_tests(fit), error = function(e) NULL) -> joint.test
+    if(!is.null(joint.test)){joint.test %>% as.data.frame() %>%
+      mutate(p.txt = ifelse(p.value < .01, "~`<`~0.01", paste0("~`=`~", formatC(p.value, format = "f", digits = 2))) %>% paste0("italic(p)", .)) -> joint.test}
+
+   list('df' = df, "name_y" = name_y, "name_x" = name_x, "Est.txt" = Est.txt, "rr" = rr, "aic" = aic, "joint.test" = joint.test)
  }
 
 
@@ -149,7 +165,7 @@ y_fit_msetable <- function(fit, digits = 2, show = c("est", "mse")){
 	      mutate(value = ifelse(is.na(value), paste0(formatC(mean, format = "f", digits = digits), " \u00b1 ", formatC(se, format = "f", digits = digits)), value)) -> df_table } }
 
   as.data.frame(as.list(setNames(df_table$value, df_table$x)), check.names = FALSE) %>%
-    bind_cols(fit_res$rr) %>% remove_rownames() %>% return()
+    bind_cols(fit_res$rr$rr) %>% remove_rownames() %>% return()
 }
 
 
@@ -253,11 +269,8 @@ y_fit_models_rank <- function(fit, rank = "AICc", top = 10){
   c(list(fit.select), top.models) -> all.models
   all.models %>% map(y_fit_summary) -> fit.summaries
   all.models %>% map(~paste(deparse(stats::formula(.x)), collapse = "")) %>% unlist() %>% unname() -> formulas
-  fit.summaries %>% map("rr") %>% map(~{
-    if(all(c("Rm", "Rc") %in% names(.x))){data.frame(Rm = .x[["Rm"]], Rc = .x[["Rc"]])
-    } else{data.frame(R2 = .x[[1]])}
-  }) %>% bind_rows() -> RR
-  fit.summaries %>% map("AIC") %>% bind_rows() -> AIC
+  fit.summaries %>% map("rr") %>% map("rr") %>% bind_rows() -> RR
+  fit.summaries %>% map("aic") %>% map("aic") %>% bind_rows() -> AIC
 
   tibble::tibble(rank = c(0L, seq_len(n.top)), formula = formulas, RR, AIC) -> fit_rank
 

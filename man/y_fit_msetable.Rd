@@ -24,6 +24,7 @@ Builds a one-row coefficient table with R-squared columns.
 }
 \seealso{
 Other fit-summary:
+\code{\link[=y_estplot]{y_estplot()}},
 \code{\link[=y_fit_estplot]{y_fit_estplot()}},
 \code{\link[=y_fit_predict]{y_fit_predict()}},
 \code{\link[=y_fit_summary]{y_fit_summary()}},

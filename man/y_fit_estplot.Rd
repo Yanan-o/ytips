@@ -7,11 +7,11 @@
 y_fit_estplot(
   fit,
   fig.name = NULL,
+  cols = NULL,
   show.random.forest = FALSE,
+  show.aicc = c("AICc", "AIC", "BIC", "none"),
   rr.loc = c(0.02, 0.98),
-  rr.inc = 0.1,
-  diagnostics = TRUE,
-  show.aicc = c("aicc", "aic", "bic", "none")
+  rr.inc = 0.1
 )
 }
 \arguments{
@@ -20,27 +20,30 @@ y_fit_estplot(
 \item{fig.name}{Optional two-column data frame mapping input labels in column
 1 to display labels in column 2.}
 
+\item{cols}{Optional vector of colors for the values in \code{x}; \code{NULL} uses red
+for \code{p < 0.05} and grey otherwise.}
+
 \item{show.random.forest}{Logical; \code{TRUE} adds random-forest importance.}
+
+\item{show.aicc}{Model criterion shown below R-squared: \code{"AICc"}, \code{"AIC"},
+\code{"BIC"}, or \code{"none"}.}
 
 \item{rr.loc}{Numeric vector of length two giving panel-relative x/y label
 coordinates.}
 
 \item{rr.inc}{Numeric panel-relative label-spacing increment.}
-
-\item{diagnostics}{Logical; \code{TRUE} draws model residual diagnostics.}
-
-\item{show.aicc}{Model criterion shown below R-squared: \code{"aicc"}, \code{"aic"},
-\code{"bic"}, or \code{"none"}.}
 }
 \value{
 A ggplot object.
 }
 \description{
-Plots fixed-effect estimates and confidence intervals, with
-optional residual diagnostics and random-forest variable importance.
+Extracts model estimates with \code{\link[=y_fit_summary]{y_fit_summary()}} and draws them
+with \code{\link[=y_estplot]{y_estplot()}}, optionally adding R-squared, information criteria, and
+random-forest importance.
 }
 \seealso{
 Other fit-summary:
+\code{\link[=y_estplot]{y_estplot()}},
 \code{\link[=y_fit_msetable]{y_fit_msetable()}},
 \code{\link[=y_fit_predict]{y_fit_predict()}},
 \code{\link[=y_fit_summary]{y_fit_summary()}},

@@ -23,6 +23,7 @@ Adds fitted values and 95\% confidence intervals to model data.
 }
 \seealso{
 Other fit-summary:
+\code{\link[=y_estplot]{y_estplot()}},
 \code{\link[=y_fit_estplot]{y_fit_estplot()}},
 \code{\link[=y_fit_msetable]{y_fit_msetable()}},
 \code{\link[=y_fit_summary]{y_fit_summary()}},

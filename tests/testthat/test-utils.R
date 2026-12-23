@@ -176,7 +176,7 @@ test_that("public entry points fail early with installation instructions", {
     "car"
   )
   expect_error(
-    y_fit_estplot(
+    y_fit_summary(
       stats::lm(mpg ~ wt + hp, data = mtcars),
       diagnostics = TRUE
     ),

@@ -1,59 +1,90 @@
 
-#' @title Plot fitted-model coefficients
-#' @description Plots fixed-effect estimates and confidence intervals, with
-#' optional residual diagnostics and random-forest variable importance.
+#' @title Plot coefficient estimates
+#' @description Plots coefficient estimates and confidence intervals.
 #'
-#' @param fit A fitted model accepted by [y_fit_summary()].
+#' @param df A data frame whose first four columns are the coefficient names,
+#' values, lower limits and upper limits. It can optionally contain `p` and
+#' `p.sig`; if `p.sig` is present, its values are plotted next to the upper
+#' limits.
 #' @param fig.name Optional two-column data frame mapping input labels in column
 #' 1 to display labels in column 2.
-#' @param show.random.forest Logical; `TRUE` adds random-forest importance.
-#' @param show.aicc Model criterion shown below R-squared: `"aicc"`, `"aic"`,
-#' `"bic"`, or `"none"`.
-#' @param rr.loc Numeric vector of length two giving panel-relative x/y label
-#' coordinates.
-#' @param rr.inc Numeric panel-relative label-spacing increment.
-#' @param diagnostics Logical; `TRUE` draws model residual diagnostics.
+#' @param cols Optional vector of colors for the values in `x`; `NULL` uses red
+#' for `p < 0.05` and grey otherwise when `p` is present, or [color_y()] colors
+#' when `p` is absent.
 #' @return A ggplot object.
 #'
 #' @family fit-summary
 #' @export
 #'
 
-y_fit_estplot <- function(fit, fig.name = NULL, show.random.forest = FALSE,
-                          rr.loc = c(.02, .98), rr.inc = .1, diagnostics = TRUE,
-                          show.aicc = c('aicc', 'aic', 'bic', 'none')){
+y_estplot <- function(df, fig.name = NULL, cols = NULL, coord.flip = FALSE){
 
-  if(diagnostics){yy_check_pkg("DHARMa")}
+  # df must contain x, value, lower and upper, and optionally p and p.sig.
+  df %>% rename_with(~c('x', 'value', 'lower', 'upper'), .cols = 1:4) -> df
+  if(is.null(cols) && 'p' %in% names(df)){ifelse(!is.na(df$p) & df$p < .05, 'red', 'grey58') -> df$color}
+  else if(is.null(cols)){color_y(nrow(df)) -> df$color} else {cols -> df$color}
+  if(!is.null(fig.name)){fig.name[match(df$x, fig.name[,1]), 2] -> df$x};
+  if(coord.flip){df$x -> x.level} else{rev(df$x) -> x.level}; factor(df$x, levels = x.level) -> df$x
+
+  ggplot(df, aes(y = x, x = value)) +
+    geom_vline(xintercept = 0, linetype = "dotted", linewidth = .5) +
+    geom_pointrange(aes(xmin = lower, xmax = upper), size = .5, color = df$color, pch = 15) +
+    theme_y() + theme(axis.text.y = element_text(size = 9)) + labs(x = "Effect size (Estimate)", y = "") +
+     scale_x_continuous(expand = expansion(mult = c(.2, .2))) -> p
+
+  if('p.sig' %in% names(df)){as.character(df$p.sig) -> df$p.sig;
+    p + geom_text(data = df, aes(x = upper, y = x, label = p.sig), hjust = -.2, size = 3, na.rm = TRUE) -> p}
+  if(coord.flip){p + coord_flip() +theme(axis.text.x = element_text(angle = 45, hjust = 1)) -> p}
+  return(p)
+}
+
+
+
+#' @title Plot fitted-model coefficients
+#' @description Extracts model estimates with [y_fit_summary()] and draws them
+#' with [y_estplot()], optionally adding R-squared, information criteria, and
+#' random-forest importance.
+#'
+#' @param fit A fitted model accepted by [y_fit_summary()].
+#' @param fig.name Optional two-column data frame mapping input labels in column
+#' 1 to display labels in column 2.
+#' @param cols Optional vector of colors for the values in `x`; `NULL` uses red
+#' for `p < 0.05` and grey otherwise.
+#' @param show.random.forest Logical; `TRUE` adds random-forest importance.
+#' @param show.aicc Model criterion shown below R-squared: `"AICc"`, `"AIC"`,
+#' `"BIC"`, or `"none"`.
+#' @param rr.loc Numeric vector of length two giving panel-relative x/y label
+#' coordinates.
+#' @param rr.inc Numeric panel-relative label-spacing increment.
+#' @return A ggplot object.
+#'
+#' @family fit-summary
+#' @export
+#'
+
+y_fit_estplot <- function(fit, show.random.forest = FALSE, show.aicc = c('AICc', 'AIC', 'BIC', 'none'),
+                          rr.loc = c(.02, .98), rr.inc = .1, ...){
+
   if(show.random.forest){yy_check_random_forest_dependencies()}
-  if(isTRUE(diagnostics)){DHARMa::simulateResiduals(fittedModel = fit, n = 300) %>% plot()}
-  # Model-fit plot; black points should follow the red line.
 
   y_fit_summary(fit) -> fit.res
-  fit.res$df -> df; fit.res$Est.txt -> Est.txt; fit.res$rr.txt -> rr.txt
+  fit.res$Est.txt %>% select(x, Estimate, Q2.5, Q97.5, p, p.sig) -> df.p;
+  y_estplot(df = df.p, ...) -> p
 
-  Est.txt %>% mutate(p.color = ifelse(p < .05, "red", "grey58")) -> df.p
+  if(is.null(fit.res$rr$rr.txt)){character(0) -> rr.txt} else{fit.res$rr$rr.txt[[1]] -> rr.txt}
+  if(show.aicc[1] == 'none' || is.null(fit.res$aic$aic.txt)){character(0) -> aicc.txt
+  } else {as.character(fit.res$aic$aic.txt[[show.aicc[1]]]) -> aicc.txt}
+  y_add_labels(p, c(rr.txt, aicc.txt), rr.loc, rr.inc) -> p
 
-  max(df.p$Q97.5) + .1*(max(df.p$Q97.5) - min(df.p$Q2.5)) -> max.x; ifelse(max.x < .1, .1, max.x) -> max.x
-  min(df.p$Q2.5) - .35*(max(df.p$Q97.5) - min(df.p$Q2.5)) -> min.x; ifelse(min.x > .1, -.1, min.x) -> min.x
-  if(!is.null(fig.name)){fig.name[match(df.p$x, fig.name[,1]), 2] -> df.p$x}; factor(df.p$x, levels = rev(df.p$x)) -> df.p$x
-
-  ggplot(df.p, aes(y = x, x = Estimate)) +
-    geom_vline(xintercept = 0, linetype = "dotted", linewidth = .5) +
-    geom_pointrange(aes(xmin = Q2.5, xmax = Q97.5), size = .5, color = df.p$p.color, pch = 15) +
-    theme_y() + theme(axis.text.y = element_text(size = 9)) + xlim(min.x, max.x) + labs(x = "Effect size (Estimate)", y = "") +
-    scale_y_discrete(expand = expansion(mult = c(.2, .2))) -> p
-
-  if(show.aicc[1] == 'none'){character(0) -> aicc.txt} else {
-    switch(show.aicc[1], aicc = 'AICc', aic = 'AIC', bic = 'BIC') -> aicc.name
-    fit.res$AIC.txt[[aicc.name]] -> aicc.txt}
-  y_add_labels(p, c(rr.txt$rr.txt, aicc.txt), rr.loc, rr.inc) -> p
-
-  if(show.random.forest){
+  if(show.random.forest){ fit.res$df -> df
     y_random_forest_plot(y = fit.res$name_y, x = fit.res$name_x, df = df, sort = FALSE, output = 'all') -> RF.res
+
     RF.res$RF.result %>% select(x = name_x, X.IncMSE) %>% merge(df.p, ., by = "x", sort = F, all.x = T) %>%
-      mutate(X.IncMSE2 = X.IncMSE/max(X.IncMSE)*max.x) -> df.p.RF
-    p + geom_rect(data = df.p.RF, aes(ymin = as.numeric(x) -.4, ymax = as.numeric(x) +.4, xmin = min.x, xmax = X.IncMSE2), fill = "grey", alpha = .2) +
-        annotate('text', x = min.x, y = 0, hjust = "left", vjust = -.8, parse = F, size = 2.5,
+      mutate(X.IncMSE2 = X.IncMSE/max(X.IncMSE)*(max(df.p$Q97.5))) -> df.p.RF
+    if(!is.null(fig.name)){fig.name[match(df.p.RF$x, fig.name[,1]), 2] -> df.p.RF$x}
+    factor(df.p.RF$x, levels = levels(p$data$x)) -> df.p.RF$x
+    p + geom_rect(data = df.p.RF, aes(ymin = as.numeric(x) -.4, ymax = as.numeric(x) +.4, xmin = -Inf, xmax = X.IncMSE2), fill = "grey", alpha = .2, inherit.aes = FALSE) +
+        annotate('text', x = -Inf, y = .5, vjust = .5, hjust = -.1, parse = F, size = 2.5,
                  label = paste0('In.MSE (%): 0 - ', formatC(max(df.p.RF$X.IncMSE), format = "f", digits = 1))) -> p
   }
   return(p)
@@ -152,7 +183,7 @@ y_fit_classplot <- function(fit, plot = 'box', pairwise = TRUE, p.adjust = 'defa
      yy_check_pkg("car"); if(isTRUE(pairwise)){yy_check_pkg("rcompanion")}
 
      fit %>% y_fit_summary() -> fit.res;
-     fit.res$rr.txt -> rr.txt; fit.res$name_x[1] -> name_x; fit.res$df %>% arrange(across(all_of(name_x))) -> df.0
+     fit.res$rr$rr.txt -> rr.txt; fit.res$name_x[1] -> name_x; fit.res$df %>% arrange(across(all_of(name_x))) -> df.0
      if(!is.null(group)){if(is.character(group)){df.0[[group]] -> df.0$'group'} else{group[match(df.0[[name_x]], group[,1]), 2] -> df.0$'group'}}
      rename(df.0, y = all_of(fit.res$name_y), x = all_of(name_x)) -> df; group_by(df, x) %>% reframe(max.y = max(y), mean.y = mean(y)) -> df_m
 
@@ -235,14 +266,14 @@ y_fit_linesplot <- function(fit.list, fig.name = NULL, cols = NULL, point.size =
         rename(x = all_of(name_x))}) %>% bind_rows(.id = 'line') -> df_pre
 
       map(fit.res, "Est.txt") %>% imap(~data.frame(line = .y, P = .x$p, P.txt = .x$p.txt)) %>% bind_rows() -> P
-      map(fit.res, "rr.txt") %>% imap(~data.frame(line = .y, txt = paste0(.x[,1], collapse = '~~'))) %>%
+      map(fit.res, "rr") %>% map("rr.txt") %>% imap(~data.frame(line = .y, txt = paste0(.x[,1], collapse = '~~'))) %>%
         bind_rows() %>% dplyr::left_join(P, by = 'line') %>% mutate(txt = paste0(txt, '~~', P.txt)) -> df_txt0
     } else{
       fit.list %>% y_fit_summary() -> fit.res; c(fit.res$name_y, fit.res$name_x[1]) -> name_vars
       fit.res$df %>% select(y = all_of(name_vars[1]), x = all_of(name_vars[2])) %>% mutate(line = 'line') -> df_fit
       y_fit_predict(fit.list, newdata = 'grid') %>% select(all_of(c(name_vars[2], 'ypre', 'ypre.Q2.5', 'ypre.Q97.5'))) %>%
         rename(x = all_of(name_vars[2])) %>% mutate(line = 'line') -> df_pre
-      data.frame(txt = rbind(paste0(fit.res$rr.txt[,1], collapse = '~~'), fit.res$Est.txt$p.txt), P = fit.res$Est.txt$p) %>% mutate(line = "line") -> df_txt0 }
+      data.frame(txt = rbind(paste0(fit.res$rr$rr.txt[,1], collapse = '~~'), fit.res$Est.txt$p.txt), P = fit.res$Est.txt$p) %>% mutate(line = "line") -> df_txt0 }
 
     # plot
     df_fit %>% mutate(line = factor(line, levels = unique(line))) -> df_fit
@@ -337,7 +368,7 @@ y_fit_surface_plot <- function(fit, fig.name = NULL, fill.lim = NULL, cols = c("
       scale_fill_gradientn(colours = colorRampPalette(cols)(8), limits = fill.lim) +
       labs(x = fig_name[2], y = fig_name[3], fill = fig_name[1]) + theme_y() +
       theme(legend.position = c(.68, .73), legend.title = element_text(hjust = 1)) -> xxplot # ypre of x1 & x2
-    y_add_labels(xxplot, fit.res$rr.txt[[1]], rr.loc, rr.inc) -> xxplot
+    y_add_labels(xxplot, fit.res$rr$rr.txt[[1]], rr.loc, rr.inc) -> xxplot
 
     expand.grid(x1 = df[[x1]], x2 = median(df[[x2]])) %>% rename_with(~c(x1, x2)) -> new.x1
     expand.grid(x1 = median(df[[x1]]), x2 = df[[x2]]) %>% rename_with(~c(x1, x2)) -> new.x2

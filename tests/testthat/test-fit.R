@@ -1,24 +1,29 @@
 test_that("y_fit_summary returns model information", {
   fit <- stats::lm(mpg ~ wt + hp, data = mtcars)
 
-  expect_false("diagnostics" %in% names(formals(y_fit_summary)))
+  expect_true("diagnostics" %in% names(formals(y_fit_summary)))
   expect_false("output" %in% names(formals(y_fit_summary)))
   result <- y_fit_summary(fit)
 
   expect_type(result, "list")
-  expect_named(result, c("df", "name_y", "name_x", "Est.txt", "rr", "rr.txt", "AIC", "AIC.txt"))
+  expect_named(result, c("df", "name_y", "name_x", "Est.txt", "rr", "aic", "joint.test"))
   expect_identical(result$name_y, "mpg")
   expect_identical(result$name_x, c("wt", "hp"))
   expect_equal(nrow(result$Est.txt), 2)
-  expect_equal(result$rr$R2, summary(fit)$r.squared)
-  expect_s3_class(result$AIC, "data.frame")
-  expect_named(result$AIC, c("AICc", "AIC", "BIC"))
-  expect_equal(result$AIC$AICc, MuMIn::AICc(fit))
-  expect_equal(result$AIC$AIC, stats::AIC(fit))
-  expect_equal(result$AIC$BIC, stats::BIC(fit))
-  expect_s3_class(result$AIC.txt, "data.frame")
-  expect_equal(result$AIC.txt$AICc, paste0("AICc~`=`~", formatC(result$AIC$AICc, format = "f", digits = 2)))
-  expect_s3_class(y_fit_estplot(fit, diagnostics = FALSE), "ggplot")
+  expect_named(result$rr, c("rr", "rr.txt"))
+  expect_equal(result$rr$rr$R2, summary(fit)$r.squared)
+  expect_s3_class(result$rr$rr.txt, "data.frame")
+  expect_named(result$aic, c("aic", "aic.txt"))
+  expect_s3_class(result$aic$aic, "data.frame")
+  expect_named(result$aic$aic, c("AICc", "AIC", "BIC"))
+  expect_equal(result$aic$aic$AICc, MuMIn::AICc(fit))
+  expect_equal(result$aic$aic$AIC, stats::AIC(fit))
+  expect_equal(result$aic$aic$BIC, stats::BIC(fit))
+  expect_s3_class(result$aic$aic.txt, "data.frame")
+  expect_equal(result$aic$aic.txt$AICc, paste0("AICc~`=`~", formatC(result$aic$aic$AICc, format = "f", digits = 2)))
+  expect_s3_class(result$joint.test, "data.frame")
+  expect_true(all(c("p.value", "p.txt") %in% names(result$joint.test)))
+  expect_s3_class(y_fit_estplot(fit), "ggplot")
 })
 
 test_that("y_fit_summary does not depend on model-data column positions", {
@@ -233,7 +238,7 @@ test_that("y_fit_summary supports plain lme4 models", {
 
   expect_true("p" %in% names(result$Est.txt))
   expect_type(result, "list")
-  expect_named(result$rr, c("Rm", "Rc"))
+  expect_named(result$rr$rr, c("Rm", "Rc"))
 })
 
 test_that("y_fit_msetable appends numeric R-squared columns", {
@@ -265,7 +270,6 @@ test_that("y_fit_estplot draws the random-forest overlay", {
 
   result <- y_fit_estplot(
     fit,
-    diagnostics = FALSE,
     show.random.forest = TRUE
   )
 
@@ -275,15 +279,35 @@ test_that("y_fit_estplot draws the random-forest overlay", {
 
 test_that("y_fit_estplot adds the selected model criterion", {
   fit <- stats::lm(mpg ~ wt + hp, data = mtcars)
-  criteria <- c(aicc = "AICc", aic = "AIC", bic = "BIC")
+  criteria <- c(AICc = "AICc", AIC = "AIC", BIC = "BIC")
 
   for(show.aicc in names(criteria)){
-    plot <- y_fit_estplot(fit, diagnostics = FALSE, show.aicc = show.aicc)
+    plot <- y_fit_estplot(fit, show.aicc = show.aicc)
     labels <- as.character(plot$layers[[length(plot$layers)]]$geom_params$grob$label)
-    expected <- as.character(parse(text = y_fit_summary(fit)$AIC.txt[[criteria[[show.aicc]]]]))
+    expected <- as.character(parse(text = y_fit_summary(fit)$aic$aic.txt[[criteria[[show.aicc]]]]))
     expect_equal(labels[2], expected)}
-  plot <- y_fit_estplot(fit, diagnostics = FALSE, show.aicc = "none")
+  plot <- y_fit_estplot(fit, show.aicc = "none")
   expect_length(plot$layers[[length(plot$layers)]]$geom_params$grob$label, 1)
+})
+
+test_that("y_estplot plots estimate tables with optional p-values", {
+  fit <- stats::lm(mpg ~ wt + hp, data = mtcars)
+  fit.res <- y_fit_summary(fit)
+  est <- fit.res$Est.txt[, c("x", "Estimate", "Q2.5", "Q97.5", "p", "p.sig")]
+
+  plot <- y_estplot(est)
+  expect_s3_class(plot, "ggplot")
+  expect_equal(ggplot2::ggplot_build(plot)$data[[2]]$colour,
+    ifelse(est$p < .05, "red", "grey58"))
+  expect_equal(ggplot2::ggplot_build(plot)$data[[3]]$label, as.character(est$p.sig))
+  expect_equal(ggplot2::ggplot_build(plot)$data[[3]]$x, est$Q97.5)
+
+  plot_simple <- y_estplot(est[, c("x", "Estimate", "Q2.5", "Q97.5")])
+  expect_equal(ggplot2::ggplot_build(plot_simple)$data[[2]]$colour,
+    color_y(nrow(est)))
+
+  plot_cols <- y_estplot(est, cols = c("blue", "red"))
+  expect_equal(ggplot2::ggplot_build(plot_cols)$data[[2]]$colour, c("blue", "red"))
 })
 
 test_that("y_random_forest_plot defaults to raw p-values", {
@@ -320,7 +344,6 @@ test_that("random-forest options report missing package installation commands", 
   expect_error(
     y_fit_estplot(
       fit,
-      diagnostics = TRUE,
       show.random.forest = TRUE
     ),
     "Install with: install.packages"

@@ -4,18 +4,22 @@
 \alias{y_fit_summary}
 \title{Summarise a fitted model}
 \usage{
-y_fit_summary(fit)
+y_fit_summary(fit, diagnostics = FALSE)
 }
 \arguments{
 \item{fit}{A fitted \code{lm}, \code{glm}, \code{lmer}, \code{glmer}, \code{glmmTMB} or \code{brmsfit}
 model object.}
+
+\item{diagnostics}{Logical; \code{TRUE} draws DHARMa residual diagnostics.}
 }
 \value{
-A list with \code{df}, \code{name_y}, \code{name_x}, \code{Est.txt}, numeric R-squared
-values in \code{rr}, formatted labels in \code{rr.txt}, numeric model criteria in
-\code{AIC}, and formatted criterion labels in \code{AIC.txt}. \code{rr} contains \code{R2} for
-ordinary models and \code{Rm}/\code{Rc} for mixed models. \code{AIC} and \code{AIC.txt} contain
-\code{AICc}, \code{AIC} and \code{BIC}.
+A list with \code{df}, \code{name_y}, \code{name_x}, \code{Est.txt}, \code{rr}, \code{aic} and
+\code{joint.test}. \code{rr} contains numeric R-squared values in \code{rr} (\code{R2} for
+ordinary models and \code{Rm}/\code{Rc} for mixed models) and formatted labels in
+\code{rr.txt}. \code{aic} contains numeric model criteria in \code{aic} (\code{AICc}, \code{AIC} and
+\code{BIC}) and formatted labels in \code{aic.txt}. \code{joint.test} contains model-term
+joint tests with a formatted \code{p.txt} column, or \code{NULL} when the model does
+not support the calculation.
 }
 \description{
 Extracts model data, fixed-effect estimates and R-squared values
@@ -28,6 +32,7 @@ y_fit_summary(fit)$Est.txt
 }
 \seealso{
 Other fit-summary:
+\code{\link[=y_estplot]{y_estplot()}},
 \code{\link[=y_fit_estplot]{y_fit_estplot()}},
 \code{\link[=y_fit_msetable]{y_fit_msetable()}},
 \code{\link[=y_fit_predict]{y_fit_predict()}},
